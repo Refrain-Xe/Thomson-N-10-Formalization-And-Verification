@@ -7,8 +7,12 @@ tight tolerance and written to reference_config.json with 17 significant digits.
 
 The script finally asserts |E_best - 32.71694946| < 1e-6 and exits with code 1 if that fails
 (the known literature minimum for N = 10, attained by the D4d gyroelongated square bipyramid).
+That assertion lives in `acceptance_gate`, which `--selftest` also exercises as a negative
+control: fed a deliberately wrong reference (true value +- 0.5) the gate MUST exit(1);
+--selftest exits 0 with PASS only when the assertion fired as required.
 
-Run:  python3 optimize.py        (from the numerics/ directory)
+Run:  python3 optimize.py               (real run, from the numerics/ directory)
+      python3 optimize.py --selftest    (negative control of the acceptance assertion)
 """
 from __future__ import annotations
 
@@ -135,6 +139,17 @@ def canonical_orientation(Y):
     return Z
 
 
+def acceptance_gate(E: float, reference: float, tolerance: float) -> None:
+    """The acceptance assertion: exit code 1 unless |E - reference| < tolerance.
+
+    The single code path shared by the real run and --selftest, so the negative control
+    exercises exactly the assertion the real run relies on (it is not vacuous)."""
+    if not abs(E - reference) < tolerance:
+        print(f"ACCEPTANCE FAILED: |E_best - {reference}| >= {tolerance}", file=sys.stderr)
+        sys.exit(1)
+    print(f"ACCEPTANCE OK: |E_best - {reference}| < {tolerance}")
+
+
 def main():
     rng = np.random.default_rng(SEED)
     best_E, best_X = np.inf, None
@@ -170,12 +185,60 @@ def main():
     print(f"best energy  E = {E_final:.17g}")
     print(f"reference    E_ref = {REFERENCE_ENERGY}, |E - E_ref| = {abs(E_final - REFERENCE_ENERGY):.3e}")
     print("wrote reference_config.json")
+    acceptance_gate(E_final, REFERENCE_ENERGY, TOLERANCE)
 
-    if not abs(E_final - REFERENCE_ENERGY) < TOLERANCE:
-        print(f"ACCEPTANCE FAILED: |E_best - {REFERENCE_ENERGY}| >= {TOLERANCE}", file=sys.stderr)
-        sys.exit(1)
-    print(f"ACCEPTANCE OK: |E_best - {REFERENCE_ENERGY}| < {TOLERANCE}")
+
+def selftest():
+    """Negative control of the acceptance assertion (--selftest; no optimisation is re-run).
+
+    Walks the very same `acceptance_gate` code path the real run uses, but against a
+    deliberately wrong reference energy (true value - 0.5 and + 0.5): the assertion MUST
+    trigger (exit code 1) for both, and the true pair must be accepted. Only then exit 0
+    with PASS -- proving the acceptance gate genuinely rejects wrong values instead of
+    passing vacuously. E_computed stands in for the optimiser's result: recomputed from
+    the coordinates the real run wrote (reference_config.json) when that file exists,
+    otherwise the reference value itself."""
+    cfg = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reference_config.json")
+    if os.path.exists(cfg):
+        with open(cfg) as f:
+            pts = np.array(json.load(f)["points"], dtype=float)
+        E_computed = coulomb_energy(pts)
+        print(f"selftest: E recomputed from reference_config.json = {E_computed:.17g}")
+    else:
+        E_computed = REFERENCE_ENERGY
+        print(f"selftest: no reference_config.json; E taken as the reference value "
+              f"{REFERENCE_ENERGY}")
+    for delta in (-0.5, 0.5):
+        wrong = REFERENCE_ENERGY + delta
+        try:
+            acceptance_gate(E_computed, wrong, TOLERANCE)
+        except SystemExit as exc:
+            if exc.code != 1:
+                raise
+            print(f"selftest: gate correctly rejected the wrong reference {wrong} "
+                  f"(delta {delta:+}) with exit code 1")
+        else:
+            print(f"SELFTEST FAILED: the gate ACCEPTED E = {E_computed:.17g} against the "
+                  f"deliberately wrong reference {wrong} (delta {delta:+}); the acceptance "
+                  "assertion did not trigger", file=sys.stderr)
+            sys.exit(1)
+    # Positive control: the very same gate must accept the true pair.
+    acceptance_gate(E_computed, REFERENCE_ENERGY, TOLERANCE)
+    print("PASS: the acceptance assertion rejects wrong references (|delta| = 0.5, both "
+          "signs) and accepts the true one -- it has teeth")
+    sys.exit(0)
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    ap = argparse.ArgumentParser(
+        description="Global numerical optimisation for the Thomson problem, N = 10")
+    ap.add_argument("--selftest", action="store_true",
+                    help="negative control: run the acceptance assertion with a "
+                         "deliberately wrong reference energy (true value +- 0.5); "
+                         "exit 0 with PASS only if the assertion triggers")
+    args = ap.parse_args()
+    if args.selftest:
+        selftest()
+    else:
+        main()
