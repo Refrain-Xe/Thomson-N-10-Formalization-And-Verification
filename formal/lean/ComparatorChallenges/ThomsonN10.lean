@@ -107,8 +107,7 @@ lemma gsd_bot {z : ℝ} {i : Fin 10} (hi : 4 ≤ (i : ℕ)) (hi' : (i : ℕ) < 8
 
 lemma gsd_north {z : ℝ} : gyroSqDip z 8 = cyl 0 0 1 := by
   have h4 : ¬ ((8 : ℕ) < 4) := by norm_num
-  have h8 : ¬ ((8 : ℕ) < 8) := by norm_num
-  simp [gyroSqDip, h4, h8]
+  simp [gyroSqDip, h4]
 
 lemma gsd_south {z : ℝ} : gyroSqDip z 9 = cyl 0 0 (-1) := by
   have h4 : ¬ ((9 : ℕ) < 4) := by norm_num
@@ -126,30 +125,46 @@ theorem gyroSqDip_injective {z : ℝ} (hz : z ∈ Set.Ioo (0 : ℝ) 1) :
   have hr : 0 < √(1 - z ^ 2) := Real.sqrt_pos.2 (by nlinarith)
   intro i j hij
   have h2 := congrArg (fun v : R3 => v 2) hij
-  rcases gsd_cases i with hi | ⟨hi, hi'⟩ | rfl | rfl <;>
-    rcases gsd_cases j with hj | ⟨hj, hj'⟩ | rfl | rfl
+  rcases gsd_cases i with hi | ⟨hi, hi'⟩ | hi8 | hi9 <;>
+    rcases gsd_cases j with hj | ⟨hj, hj'⟩ | hj8 | hj9
   · rw [gsd_top hi, gsd_top hj] at hij
     refine Fin.ext (sq_idx_inj (by rw [abs_lt]; constructor <;> omega) ?_)
     have := cos_sub_eq_one_of_cyl_eq hr hij
     convert this using 2; ring
   · simp [gsd_top hi, gsd_bot hj hj', cyl] at h2; linarith
-  · simp [gsd_top hi, gsd_north, cyl] at h2; linarith
-  · simp [gsd_top hi, gsd_south, cyl] at h2; linarith
+  · obtain rfl := (Fin.ext hj8 : j = (8 : Fin 10))
+    simp [gsd_top hi, gsd_north, cyl] at h2; linarith
+  · obtain rfl := (Fin.ext hj9 : j = (9 : Fin 10))
+    simp [gsd_top hi, gsd_south, cyl] at h2; linarith
   · simp [gsd_bot hi hi', gsd_top hj, cyl] at h2; linarith
   · rw [gsd_bot hi hi', gsd_bot hj hj'] at hij
     refine Fin.ext (sq_idx_inj (by rw [abs_lt]; constructor <;> omega) ?_)
     have := cos_sub_eq_one_of_cyl_eq hr hij
     convert this using 2; ring
-  · simp [gsd_bot hi hi', gsd_north, cyl] at h2; linarith
-  · simp [gsd_bot hi hi', gsd_south, cyl] at h2; linarith
-  · simp [gsd_top hj, gsd_north, cyl] at h2; linarith
-  · simp [gsd_bot hj hj', gsd_north, cyl] at h2; linarith
-  · rfl
-  · simp [gsd_north, gsd_south, cyl] at h2; norm_num at h2
-  · simp [gsd_south, gsd_top hj, cyl] at h2; linarith
-  · simp [gsd_south, gsd_bot hj hj', cyl] at h2; linarith
-  · simp [gsd_south, gsd_north, cyl] at h2; norm_num at h2
-  · rfl
+  · obtain rfl := (Fin.ext hj8 : j = (8 : Fin 10))
+    simp [gsd_bot hi hi', gsd_north, cyl] at h2; linarith
+  · obtain rfl := (Fin.ext hj9 : j = (9 : Fin 10))
+    simp [gsd_bot hi hi', gsd_south, cyl] at h2; linarith
+  · obtain rfl := (Fin.ext hi8 : i = (8 : Fin 10))
+    simp [gsd_top hj, gsd_north, cyl] at h2; linarith
+  · obtain rfl := (Fin.ext hi8 : i = (8 : Fin 10))
+    simp [gsd_bot hj hj', gsd_north, cyl] at h2; linarith
+  · obtain rfl := (Fin.ext hi8 : i = (8 : Fin 10))
+    obtain rfl := (Fin.ext hj8 : j = (8 : Fin 10))
+    rfl
+  · obtain rfl := (Fin.ext hi8 : i = (8 : Fin 10))
+    obtain rfl := (Fin.ext hj9 : j = (9 : Fin 10))
+    simp [gsd_north, gsd_south, cyl] at h2; norm_num at h2
+  · obtain rfl := (Fin.ext hi9 : i = (9 : Fin 10))
+    simp [gsd_south, gsd_top hj, cyl] at h2; linarith
+  · obtain rfl := (Fin.ext hi9 : i = (9 : Fin 10))
+    simp [gsd_south, gsd_bot hj hj', cyl] at h2; linarith
+  · obtain rfl := (Fin.ext hi9 : i = (9 : Fin 10))
+    obtain rfl := (Fin.ext hj8 : j = (8 : Fin 10))
+    simp [gsd_south, gsd_north, cyl] at h2; norm_num at h2
+  · obtain rfl := (Fin.ext hi9 : i = (9 : Fin 10))
+    obtain rfl := (Fin.ext hj9 : j = (9 : Fin 10))
+    rfl
 
 /-- The gyroelongated square bipyramid is an admissible configuration for every `z ∈ (0,1)`. -/
 theorem gyroSqDip_mem : ∀ z ∈ Set.Ioo (0 : ℝ) 1, gyroSqDip z ∈ SphereConfig 10 := by
@@ -158,11 +173,13 @@ theorem gyroSqDip_mem : ∀ z ∈ Set.Ioo (0 : ℝ) 1, gyroSqDip z ∈ SphereCon
   obtain ⟨hz0, hz1⟩ := hz
   have hr : √(1 - z ^ 2) ^ 2 = 1 - z ^ 2 := Real.sq_sqrt (by nlinarith)
   have : ‖gyroSqDip z i‖ ^ 2 = 1 := by
-    rcases gsd_cases i with hi | ⟨hi, hi'⟩ | rfl | rfl
+    rcases gsd_cases i with hi | ⟨hi, hi'⟩ | hi8 | hi9
     · rw [gsd_top hi, norm_sq_cyl, hr]; ring
     · rw [gsd_bot hi hi', norm_sq_cyl, hr]; ring
-    · rw [gsd_north, norm_sq_cyl]; norm_num
-    · rw [gsd_south, norm_sq_cyl]; norm_num
+    · obtain rfl := (Fin.ext hi8 : i = (8 : Fin 10))
+      rw [gsd_north, norm_sq_cyl]; norm_num
+    · obtain rfl := (Fin.ext hi9 : i = (9 : Fin 10))
+      rw [gsd_south, norm_sq_cyl]; norm_num
   nlinarith [norm_nonneg (gyroSqDip z i)]
 
 
