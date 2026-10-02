@@ -7,6 +7,9 @@ tight tolerance and written to reference_config.json with 17 significant digits.
 
 The script finally asserts |E_best - 32.71694946| < 1e-6 and exits with code 1 if that fails
 (the known literature minimum for N = 10, attained by the D4d gyroelongated square bipyramid).
+The reference energy is loaded at start-up from thomson-workflow/data/energies.json (the
+three-source verified source of truth) when that file is reachable, with the documented
+in-repo constant as a cross-checked fallback.
 That assertion lives in `acceptance_gate`, which `--selftest` also exercises as a negative
 control: fed a deliberately wrong reference (true value +- 0.5) the gate MUST exit(1);
 --selftest exits 0 with PASS only when the assertion fired as required.
@@ -29,8 +32,39 @@ from energy import coulomb_energy  # noqa: E402
 N = 10
 N_STARTS = 64  # random starts (>= 40 required by the acceptance standard)
 SEED = 20261002
-REFERENCE_ENERGY = 32.71694946  # literature minimum E_1(10), Erber & Hockney / Wales & Ulker
 TOLERANCE = 1e-6
+
+# Reference energy E_1(10) = 32.716949460. Single source of truth (three-source verified:
+# Wikipedia, Wales-Ulker CCD, Deeter, plus independent local recompute; status "confirmed";
+# highPrecision 32.716949460148): thomson-workflow/data/energies.json, two directories up.
+# The constant below is only the fallback for standalone clones of this repository; whenever
+# energies.json is reachable it is loaded from there, and a mismatch with the fallback aborts
+# the run instead of silently picking a side (energies.json wins disputes, and a change there
+# is a human decision, cf. the N=11 erratum recorded in that file).
+REFERENCE_ENERGY_FALLBACK = 32.71694946  # literature minimum E_1(10), Erber & Hockney / Wales & Ulker
+ENERGIES_JSON = os.path.normpath(os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "..",
+    "thomson-workflow", "data", "energies.json"))
+
+
+def load_reference_energy():
+    """Return (value, source) for the reference energy E_1(N), preferring the verified
+    energies.json over the in-repo fallback constant."""
+    if os.path.exists(ENERGIES_JSON):
+        with open(ENERGIES_JSON) as f:
+            entry = json.load(f)["energies"][str(N)]
+        value = float(entry["value"])
+        if abs(value - REFERENCE_ENERGY_FALLBACK) > 5e-13:
+            raise SystemExit(
+                f"CONFLICT: {ENERGIES_JSON} lists E_1({N}) = {entry['value']} (status "
+                f"{entry.get('status', '?')}), but this script's fallback constant is "
+                f"{REFERENCE_ENERGY_FALLBACK}. energies.json is the source of truth: "
+                "reconcile the two by hand instead of running against a stale reference.")
+        return value, ENERGIES_JSON
+    return REFERENCE_ENERGY_FALLBACK, None
+
+
+REFERENCE_ENERGY, REFERENCE_ENERGY_SOURCE = load_reference_energy()
 
 
 def points_from_angles(p):
@@ -172,6 +206,8 @@ def main():
         "energy": float(f"{E_final:.17g}"),
         "points": [[float(f"{c:.17g}") for c in row] for row in best_X],
         "energy_ref": REFERENCE_ENERGY,
+        "energy_ref_source": ("thomson-workflow/data/energies.json" if REFERENCE_ENERGY_SOURCE
+                              else "in-repo fallback (energies.json not found)"),
         "abs_deviation": abs(E_final - REFERENCE_ENERGY),
         "n_starts": N_STARTS,
         "seed": SEED,
@@ -183,7 +219,9 @@ def main():
         json.dump(out, f, indent=2)
         f.write("\n")
     print(f"best energy  E = {E_final:.17g}")
-    print(f"reference    E_ref = {REFERENCE_ENERGY}, |E - E_ref| = {abs(E_final - REFERENCE_ENERGY):.3e}")
+    print(f"reference    E_ref = {REFERENCE_ENERGY} "
+          f"(from {'energies.json' if REFERENCE_ENERGY_SOURCE else 'in-repo fallback'}), "
+          f"|E - E_ref| = {abs(E_final - REFERENCE_ENERGY):.3e}")
     print("wrote reference_config.json")
     acceptance_gate(E_final, REFERENCE_ENERGY, TOLERANCE)
 
