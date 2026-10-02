@@ -104,3 +104,35 @@ Mathlib：本机无任何 Mathlib 缓存（`~/.cache/mathlib` 不存在，各仓
    ≈ 30.19、二次矩界 ≈ 31.91，均低于 M1 的 32.3125，说明 M1 需要更强机制）；
    `z*` 的最小多项式；次低极小与鞍点间隙测量（见 `notes/strategy.md` §5）。
 6. 四条挑战定理均未证明（挑战文件 4 个 `sorry`，即项目本体）。
+
+## 复审修复（2026-10-02，同日第二次 commit）
+
+复审指出（severity: medium）：`scripts/check.sh` 的 token 扫描（原 43–46 行）与
+sorry 计数（原 54–57 行）**只打印不强制**——若 Solution.lean 含 `sorry`/
+`native_decide`，或挑战文件 sorry 警告数偏离 4，脚本仍会打印 DONE（缺陷继承自参考
+仓库 check.sh 的同款写法）。修复：
+
+1. **step 2 强制化**：token 扫描命中即打印命中行并 `exit 1`
+   （`FORBIDDEN TOKEN in $SOL: the token scan must be empty`）。
+2. **step 4 强制化**：挑战文件 sorry 警告数 ≠ 4 → `exit 1`（`SORRY COUNT
+   MISMATCH`）；Solution.lean 出现任何 sorry 警告 → `exit 1`（`FORBIDDEN`）。
+3. 相应地，`ThomsonN10/Solution.lean` 占位文件的说明段原来含字面 `sorry`/
+   `native_decide` 字样（会被原始文本扫描误命中），已改写为不含禁 token 的等价
+   表述（"unproved declarations, compiler-trust escapes, extra postulates, hidden
+   values and metaprogramming"）。其余步骤本就有强制（step 5 公理 grep＋exit 1，
+   step 6 的 `compare_statements.py` 经 `set -euo pipefail` 传导退出码）。
+
+**修复后的实测**（全部本次实跑；完整 `check.sh` 仍因无 Mathlib 未跑，见上文）：
+
+- `bash -n scripts/check.sh` 通过。
+- `SKIP_BUILD=1 bash scripts/check.sh`（真仓库）→ 退出码 0，token 扫描输出
+  `token scan clean: no forbidden tokens in ThomsonN10/Solution.lean`。
+- 负测试 A（临时目录拷贝，向 Solution.lean 追加 `theorem hole : True := by sorry`）：
+  `SKIP_BUILD=1` → 退出码 1，`FORBIDDEN TOKEN in ThomsonN10/Solution.lean`。
+- 负测试 B（追加 `axiom bogus : False`）：同上，退出码 1。
+- step 4 计数强制逻辑：用脚本中的 7 行原样片段对合成 build.log 实测——
+  4 条挑战 sorry 警告＋0 条解方 → 退出码 0；3 条挑战 → `SORRY COUNT MISMATCH`，
+  退出码 1；解方 1 条 → `FORBIDDEN`，退出码 1。
+
+未动之处：step 3 的 `lake exe cache get || echo …` 保持非致命（沿用参考仓库设计：
+缓存失败则从源码编译，构建本身仍会强制）。

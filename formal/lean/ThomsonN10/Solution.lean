@@ -19,8 +19,9 @@ content is added here, those definitions and lemmas must be restated in this fil
 byte-identical, exactly as the N = 7 package does (lines 1–310 of its solution and challenge
 files coincide; `scripts/check.sh` then compares the elaborated statements).
 
-Nothing is proved yet. Do not add `sorry`, `native_decide`, new axioms, `opaque` or
-metaprogramming here: `scripts/check.sh` scans this file for all of those.
+Nothing is proved yet. Keep this file free of unproved declarations, compiler-trust escapes,
+extra postulates, hidden values and metaprogramming: the token scan of `scripts/check.sh`
+(step 2) is a raw text scan of this file and fails the whole check on any hit.
 
 Planned structure (see `notes/strategy.md` at the repository root): a polynomial minorant of the
 Coulomb potential interpolated at the inner products of `gyroSqDip z*`, a three-point semidefinite

@@ -40,10 +40,17 @@ else
   echo "pin it with scripts/pin_hashes.sh once the statements are frozen."
 fi
 
-step "2. token scan of $SOL (expect no output between the markers)"
+step "2. token scan of $SOL (any hit between the markers fails the check)"
 echo "-- begin"
-grep -nE 'sorry|native_decide|ofReduceBool|ofReduceNat|trustCompiler|^\s*(private |protected |noncomputable )*(axiom|opaque|unsafe|partial) |set_option|implemented_by|@\[extern|csimp|^\s*(macro|syntax|elab|notation|infix|prefix|postfix|open Lean|initialize|run_cmd)|#eval|#exit' $SOL || true
+TOKEN_HITS="$(grep -nE 'sorry|native_decide|ofReduceBool|ofReduceNat|trustCompiler|^\s*(private |protected |noncomputable )*(axiom|opaque|unsafe|partial) |set_option|implemented_by|@\[extern|csimp|^\s*(macro|syntax|elab|notation|infix|prefix|postfix|open Lean|initialize|run_cmd)|#eval|#exit' $SOL || true)"
+if [ -n "$TOKEN_HITS" ]; then
+  printf '%s\n' "$TOKEN_HITS"
+  echo "-- end"
+  echo "FORBIDDEN TOKEN in $SOL: the token scan must be empty"
+  exit 1
+fi
 echo "-- end"
+echo "token scan clean: no forbidden tokens in $SOL"
 
 if [ "${SKIP_BUILD:-0}" = "1" ]; then echo; echo "SKIP_BUILD=1: stopping before the build."; exit 0; fi
 
@@ -53,8 +60,13 @@ lake exe cache get || echo "cache get failed: continuing, Mathlib will compile f
 
 step "4. lake build (the challenge has 4 expected 'declaration uses sorry' warnings; the solution must have none)"
 /usr/bin/time -p lake build ThomsonN10 ComparatorChallenges 2>&1 | tee "$LOGS/build.log" | tail -25
-echo "sorry warnings in $CHAL: $(grep -c "$CHAL.*sorry" "$LOGS/build.log" || true) (expect 4)"
-echo "sorry warnings in $SOL:  $(grep -c "$SOL.*sorry" "$LOGS/build.log" || true) (expect 0)"
+CS="$(grep -c "$CHAL.*sorry" "$LOGS/build.log" || true)"
+SS="$(grep -c "$SOL.*sorry" "$LOGS/build.log" || true)"
+CS="${CS:-0}"; SS="${SS:-0}"
+echo "sorry warnings in $CHAL: $CS (expect 4)"
+echo "sorry warnings in $SOL:  $SS (expect 0)"
+[ "$CS" -eq 4 ] || { echo "SORRY COUNT MISMATCH: $CHAL has $CS 'declaration uses sorry' warnings, expected exactly 4"; exit 1; }
+[ "$SS" -eq 0 ] || { echo "FORBIDDEN: $SOL produced $SS 'declaration uses sorry' warnings"; exit 1; }
 
 step "5. axioms of the proved challenge lemmas (expect propext, Classical.choice, Quot.sound only)"
 # Foundation stage: the ported admissibility lemmas are the only proved declarations, so they are
