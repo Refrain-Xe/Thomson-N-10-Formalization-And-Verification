@@ -136,3 +136,54 @@ sorry 计数（原 54–57 行）**只打印不强制**——若 Solution.lean �
 
 未动之处：step 3 的 `lake exe cache get || echo …` 保持非致命（沿用参考仓库设计：
 缓存失败则从源码编译，构建本身仍会强制）。
+
+## 升级运行（2026-10-02，第二次运行，commit 8af4316 → 68be6a3 及本次）
+
+在奠基仓库上做增量升级（未推倒重来）：四项改动，逐项 commit，工作树干净。
+动机来自 v1 运行的三点教训：**(i)** v1 的验收门只证明"对值能通过"，从未证明
+"错值会被拒"（N=7 蓝本 REPRODUCE.md 的负控制设计——翻转不等式必须被检出——
+在数值侧没有对应物）；**(ii)** energies.json 记录了 N=11 勘误先例
+（39.783856229 → 40.596450508），说明参考值是会改的，硬编码常量会与单一可信
+来源脱钩；**(iii)** v1 复审修掉了 token 扫描/sorry 计数的"只打印不强制"，但
+仍有缝隙（公理日志为空可滑过 grep），且 v1 实跑在 `numerics/` 与
+`formal/lean/scripts/` 留下了 `__pycache__`（幸好均未被跟踪）。
+
+1. **`optimize.py --selftest` 负对照**（commit 8af4316）：把验收断言抽成
+   `acceptance_gate(E, reference, tolerance)`——真实模式与自测共享的单一断言
+   路径；`--selftest` 用故意错的参考能量（真实值 ∓0.5，两个方向）走同一函数，
+   断言必须在两个方向都触发（捕获 `SystemExit(1)`），外加真值阳性对照，全部
+   满足才打印 `PASS` 并以退出码 0 结束；自测不重跑优化（秒级）。实测：
+   `--selftest` 退出码 0＋PASS；把 gate 改成恒通过的临时副本上 `--selftest`
+   退出码 1（负对照自身有牙齿）；真实模式完整复跑（62 s）输出与 v1 逐字一致
+   （E = 32.716949460147575，`reference_config.json` 逐字节不变）——真实模式
+   行为未变。
+2. **参考能量改读 `thomson-workflow/data/energies.json`**（commit 373f07f）：
+   硬编码 `32.71694946` 降为 `REFERENCE_ENERGY_FALLBACK`（独立克隆的回退值，
+   注释指回 energies.json）；启动时 `load_reference_energy()` 优先读两目录之上的
+   `thomson-workflow/data/energies.json`（三源校验、status "confirmed"、value
+   32.716949460 / highPrecision 32.716949460148），与回退值冲突即 `exit 1`
+   （energies.json 赢争议，但不静默选边——改值是人工决策）。实测：本机
+   json 与回退值一致；伪 json（32.1）→ `CONFLICT` 退出码 1；无 json 的目录树 →
+   回退值（source=None）；真跑退出码 0 并输出 `from energies.json`。
+   `reference_config.json` 新增 `energy_ref_source` 字段。
+3. **`check.sh` 加固**（commit 68be6a3）：新增 step 0 仓库卫生——拒绝被跟踪的
+   `__pycache__/`、`*.pyc`、`.DS_Store`、`.lake/`、`logs/`（从仓库顶层列举；
+   根 `.gitignore` 早已覆盖前两类，且当前无任何被跟踪缓存文件，
+   `git ls-files` 为证，故 `git rm -r --cached` 无对象可清）；step 5 公理检查加
+   日志非空判定（空日志原先可滑过禁公理 grep）；头部注明失败策略（可失败的
+   步骤一律 `exit 1`，唯一故意非致命的是 `lake exe cache get`，沿用参考仓库
+   设计）。**17 例负测试电池全部实跑通过**：`bash -n`；真仓库 `SKIP_BUILD=1`
+   阳性对照（exit 0）；token 扫描拒 `sorry`/拒 `axiom`；卫生检查拒被跟踪
+   `.pyc`、拒仓库根被跟踪 `.DS_Store`（此例抓出第一版 step 0 只在
+   `formal/lean` 内列举的 bug，已改为从 toplevel 列举）；step 1 拒哈希不匹配、
+   拒被钉文件缺失、拒"被跟踪未钉"文件；step 4 的 sorry 计数块（自 check.sh
+   原样抽取）接受 4/0、拒 3、拒 5、拒 4+1、拒空日志；step 5 判定接受干净日志、
+   拒空日志、拒 `sorryAx`。**Lean 构建本身仍未运行**（无 Mathlib，与 v1 相同，
+   见上文"Lean 构建实录"）。
+4. **验收门（本次实跑）**：`python3 numerics/optimize.py` 退出码 0（E =
+   32.716949460147575，|E − E_ref| = 1.476e-10，ACCEPTANCE OK）；
+   `python3 numerics/optimize.py --selftest` 退出码 0（PASS）；
+   `python3 numerics/family.py` 退出码 0（z* = 0.42268742406638066，
+   E(z*) = 32.716949460147582，族-全局能量差 −7.105e-15，距离谱一致到
+   3.168e-11，闭式交叉核对 diff 7.11e-15，dE/dz(z*) = 0，FAMILY CHECK OK）；
+   `git status --porcelain` 为空。
