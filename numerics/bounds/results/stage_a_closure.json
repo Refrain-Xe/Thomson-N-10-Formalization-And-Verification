@@ -2,9 +2,9 @@
   "problem": "Thomson N=10 (D4d gyroelongated square bipyramid)",
   "architecture": "2-cert-untyped-S3 (M=10,K=10 global [-1,1] + M=6,K=6 antipodal-forcing [-4/5,1])",
   "closed": true,
-  "generated_utc": "2026-11-23T22:10:42.303944+00:00",
-  "code_version": "ea36320-dirty",
-  "elapsed_s": 80.48,
+  "generated_utc": "2026-11-23T23:05:04.225245+00:00",
+  "code_version": "e2f6539",
+  "elapsed_s": 101.33,
   "z_star": {
     "z_lo": "211343712021993033/500000000000000000",
     "z_hi": "422687424043986067/1000000000000000000",
@@ -31,7 +31,7 @@
     "margin_vs_E_star": -8.58544532431027e-19,
     "identity_checked": true,
     "identity_error": 0,
-    "verify_s": 79.65
+    "verify_s": 100.17
   },
   "antipodal_forcing_M6K6": {
     "ok": true,
@@ -49,7 +49,7 @@
     "margin_vs_E_star": 0.009655932864097855,
     "identity_checked": true,
     "identity_error": 0,
-    "verify_s": 0.22
+    "verify_s": 0.29
   },
   "l3_coercivity": {
     "ok": true,
