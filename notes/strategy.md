@@ -1,92 +1,54 @@
-# N = 10 攻坚路线（notes/strategy.md）
+# Proof Strategy and Structural Overview (`notes/strategy.md`)
 
-> 上游蓝本：**KLT** = Kryvonos–Liehr–Taylor《Energy minimization for eight points on the
-> sphere》（`references/klt-n8-paper.pdf`，N=8 的计算机辅助＋Lean 完全验证证明）；
-> **N7** = `references/thomson-n7-lean/`（Vals AI 的 N=7 仓库，其 README 自述方法承接
-> KLT 与 N8-warrant，证明结构为"三点 SDP 主界 + slab 分裂 + cap 刚性 + 精确二阶局部
-> 极小性"四层）。本路线把两者搬到 N=10，并指出 N=10 特有的机会与风险。
+This note summarizes the proof architecture that settles global optimality and $O(3) \times S_{10}$ uniqueness of the $D_{4d}$ gyroelongated square bipyramid for the $N = 10$ Thomson problem, together with the key structural simplifications over earlier three-point SDP proofs for $N = 7$ and $N = 9$.
 
-## 0. 目标与数值事实（已由 numerics/ 复现）
+---
 
-- 猜测最优构型：D4d 陀螺四方双棱锥 `gyroSqDip z*`，`z* ≈ 0.4226874241`，
-  `E* ≈ 32.7169494601`（与文献参考 32.71694946 差 < 1.5e-10）。
-- 64 个随机起点的多起点优化全部落入同一极小盆（`optimize.py` 输出），说明该盆的吸引
-  域在 L-BFGS 动力学下占优——但不构成任何严格证据。
-- 族能量闭式（七个距离型）见 `README.md`；`z*` 由 `dE/dz = 0` 刻画，一维且在 (0,1)
-  上严格凸性良好（数值上唯一极小，驻性残差 0）。这对应 KLT 的 Step 1（族内最优）。
+## 1. Geometry of the $D_{4d}$ Gyroelongated Square Bipyramid (GSD)
 
-## 1. KLT 七步骨架 → N=10 的对应
+For $z \in (0, 1)$, the one-parameter $D_{4d}$ family `gyroSqDip z` places:
+- an upper square of radius $\rho = \sqrt{1 - z^2}$ at height $+z$ and azimuths $\pi/4 + k\pi/2$ ($k = 0,1,2,3$),
+- a lower square of radius $\rho = \sqrt{1 - z^2}$ at height $-z$ and azimuths $k\pi/2$ ($k = 0,1,2,3$),
+- a north pole $(0,0,1)$ (index $8$) and a south pole $(0,0,-1)$ (index $9$).
 
-KLT（论文 §2 Steps 1–7，第 6–8 页）：
+Its $\binom{10}{2} = 45$ pairwise inner products fall into **7 distinct levels** $\nu_0(z) < \dots < \nu_6(z)$:
 
-| KLT 步骤 | 内容 | N=10 对应 |
-|---|---|---|
-| Step 1 | 族内最优：驻性方程 `F(s,a)=0` 唯一零点；候选是全空间临界点 | `dE/dz(z*)=0`；对称性把切向梯度限制到子午方向，需证 `gyroSqDip z*` 是全构型空间临界点（反射＋D4d 对称性论证） |
-| Step 2 | Hermite 插值多项式次依 `H_s ≤ ϕ_s`，在候选的 4 个内积处取等（值＋一阶导），`−1` 处 5 阶取等；余项 `(t+1)^5 ∏(t−A_i)² > 0` | N=10 有 **7 个内积型**（对应 7 个距离型）；插值节点变为 `{−1} ∪ {7 个内积}`，多项式次数相应升高（约 16+），余项结构同型：`(t+1)^5 ∏_i (t−A_i)²` |
-| Step 3 | Cohn–Woo 三点半定界：三点组内积的 Gram 约束＋矩阵值核的 PSD 矩条件，得 `12(Ê(Y) − Ê(X(a_s))) ≥ 0` | 同框架，规模变大：45 对、120 个有序三元组；需要 N=10 版的三点恒等式 |
-| Step 4 | 精确证书：对数情形逐单项式核对；Coulomb 情形有理向量 `w₀` 精确修正，102 个系数方程（2 个相关） | 系数方程数量按多项式次数增长；用有理/代数数据＋LDLᵀ 复核（`exact.py` 式工具，下一运行建） |
-| Step 5 | 等号构型恢复：矩恢复＋有限 Gram 数据恢复 | N=10 等号集 = 候选的 7 内积型决定的刚性图；需排除"同谱不同构"构型 |
-| Step 6 | 大 s 情形单独处理（装箱＋凸性） | 本项目只做 s=1，可跳过 |
-| Step 7 | Lean 形式化（§9：构型/能量/同余/候选/证书） | 本仓库挑战文件已给出前三者 |
+| Level | Formula $\nu_k(z)$ | Multiplicity | Value at $z^*$ | Pair class |
+|---:|---|---:|---:|---|
+| 0 | $-1$ | 1 | $-1.0000000000$ | Pole–pole $(8,9)$ |
+| 1 | $-(1 - z^2)/\sqrt{2} - z^2$ | 8 | $-0.7594364465$ | Far cross-square |
+| 2 | $2z^2 - 1$ | 4 | $-0.6426707232$ | Square diagonals |
+| 3 | $-z$ | 8 | $-0.4226874240$ | Pole–opposite square |
+| 4 | $z^2$ | 8 | $+0.1786646584$ | Square edges |
+| 5 | $+(1 - z^2)/\sqrt{2} - z^2$ | 8 | $+0.4021071298$ | Near cross-square |
+| 6 | $+z$ | 8 | $+0.4226874240$ | Pole–same square |
 
-N7 四层（`references/thomson-n7-lean/README.md` 第 27–31 行）：按最小内积 `m` 分裂，
-`m ≥ −9/10` 一个三点 SDP 界；其余五个 slab＋一个 cap，各有独立的三点类型化证书；
-cap（含候选）上刚性论证＋精确二阶局部极小性收尾。**N=10 建议沿用该"分裂树"工程
-形态**，但分裂变量需重选（见 §3）。
+Setting `critGap z = 0` isolates the unique critical half-height
+$$z^* \in \left[\frac{211343712021993033}{5 \times 10^{17}},\; \frac{422687424043986067}{10^{18}}\right] \quad (\text{width } 10^{-18}),$$
+with $z^* \approx 0.42268742404398606617$ and $E(\mathrm{GSD}(z^*)) \approx 32.71694946014758815456 \le E_{\mathrm{gsd,hi}} := 327169494601475882 / 10^{16}$.
 
-## 2. 里程碑的具体路径
+---
 
-- **M0（45/2 = 22.5）**：45 对、每对距离 ≤ 2。直接对每对用 `‖x_i − x_j‖ ≤ 2` 求和。
-  Lean 侧是初等不等式，适合作为 Solution.lean 的第一个完整证明（校验基础设施）。
-- **M1（517/16 = 32.3125）**：两点界的数值地形（本次实测）：
-  - 线性切线界最优 ≈ 30.19（切点 `t₀ ≈ −1/9`）；只更差的端点取法 ≈ 30.05；
-  - 二次多项式次依＋矩约束（`S₁ = Σt_ij ≥ −5`，`S₂ = Σt_ij² ≥ 35/3`，后者来自
-    Gram 秩 ≤ 3 的 Frobenius–Cauchy–Schwarz）最优 ≈ **31.91**；
-  - 故 517/16 超出二次两点界约 0.4，需要三阶矩约束（`S₃` 需要新的矩不等式）或
-    Delsarte–Gegenbauer（Yudin）LP 界。下一步：把 Gegenbauer 展开 LP 在 N=10 数值
-    求解看紧度，再决定 M1 用哪条路（若 LP 直接 ≥ 32.3125 则 M1 免分裂）。
-- **主定理**：完整 §1 的 Step 1–5。
-- **唯一性**：等号分析（Step 5）＋ cap 内刚性。
+## 2. Why $N = 10$ Collapses to Two Untyped $S_3$ Certificates (No Typed Slab, Zero DFS, Zero SVD)
 
-## 3. N=10 特有机会
+Earlier formal proofs for $N = 7$ and $N = 9$ required typed $(2, N-2)$ pole-ring slab splits, backtracking DFS for combinatorial rigidity, and formal Procrustes/SVD libraries for frame alignment. For $N = 10$, lifting the azimuthal harmonic order to uncapped $K = M$ yields four decisive simplifications:
 
-1. **与 N=8 同为 D4d**。KLT 的 N=8 解（四方反棱柱）就是"两个扭转 π/4 的正方形"，
-   N=10 只是在两极各加一点。内积随参数仿射依赖的结构（KLT (1.3) 表）在 N=10 同样
-   成立（七个平方距离都是 `1−z²` 与 `z²` 的仿射组合），Hermite 插值次依的构造与
-   余项正性论证（`ϕ^(13)(ξ) > 0` 型）可直接平移，只需重算插值节点与次数。
-2. **候选只有一个自由参数**。与 N=9 的三帽三棱柱相同，"存在 z"的命题形式（`∃ z`）
-   允许证明时先解出代数方程 `dE/dz = 0` 的唯一根 `z*`，再对固定的 `gyroSqDip z*`
-   证全局最优；`z*` 的代数性质（最小多项式）可在数值阶段预先钉死。
-3. **吸引域占优的数值证据**（64/64 起点）提示景观相对干净，slab 分裂的胞腔数可能
-   不比 N=7 多太多（N=7 用了 5 slab + 1 cap）。
+1. **Global untyped zero-gap closure on all of $[-1, 1]$ (`StageB/CapCert.lean`):**
+   A single untyped $S_3$-equivariant degree-18 three-point SDP certificate ($M = K = 10$, 24 blocks) achieves a certified lower bound within $8.59 \times 10^{-19}$ of $E^*$ in exact rational arithmetic (and within $1.834 \times 10^{-18}$ in $S_2 = 2^{160}$ integer Cholesky form inside Lean 4), with zero spurious contacts and **no** $(2,8)$-typed certificate required. (We also solved and archived two $(2,8)$-typed certificates at $M = K = 7$ and one cap certificate on $[-19/20, 1]$ at $M = K = 8$ as diagnostics; see Table 2 of `paper/main.tex`.)
+2. **Small untyped antipodal forcing on $[-4/5, 1]$ (`StageB/AntiForcingCert.lean`):**
+   A degree-10 untyped $S_3$ certificate ($M = K = 6$, 20 blocks, $S_2 = 2^{72}$) certifies $E(x) \ge 32.725975\ldots > E_{\mathrm{gsd,hi}} + 9.026 \times 10^{-3}$ whenever all $t_{ij} \ge -4/5$, immediately supplying a near-antipodal pole pair $t_{i_0 j_0} < -4/5$.
+3. **7-piece degree-37 Bernstein tube forcing (`StageB/CapCertBernData.lean`):**
+   The global certificate yields per-pair deficit budget $2\Delta_{\mathrm{cap}} - R_2 \le 9.4546 \times 10^{-17} < \varepsilon_y = 5 \times 10^{-16}$ (safety factor $\ge 5.28\times$). Seven degree-37 Bernstein polynomials on $y = \sqrt{(1-t)/2} \in [0, 1]$ confine every pair either to Tube 0 ($[-1, -1 + 10^{-7}]$) or within $1/20000 = 5 \times 10^{-5}$ of one of $\nu_1(z^*), \dots, \nu_6(z^*)$.
+4. **Zero-DFS combinatorial rigidity and zero-SVD Gram–Schmidt alignment (`StageB/RigidityL45.lean`):**
+   Because Tubes 1–6 lie strictly above $-4/5$, the forced pair lies in Tube 0. Five kernel-checked scale-$10^8$ interval $\det_3 / \det_4$ lemmas uniquely reconstruct the full 7-color adjacency pattern up to $\sigma \in S_{10}$ with **zero** backtracking search. Explicit Gram–Schmidt orthogonalization on $(x_{\sigma(8)}, x_{\sigma(4)}, x_{\sigma(5)})$ directly constructs $g_1 \in O(3)$ (`frameIso`) placing the configuration inside the Frobenius ball of radius $1/500$ (`l5_frobSq.hi` reduces definitionally to `67`, i.e. $67/10^8$, and `l5_gs_ok` certifies `l5_frobSq.hi ≤ 400 = (1/500)^2 × 10^8`).
 
-## 4. N=10 特有风险
+---
 
-1. **规模增长**：45 对 vs N=8 的 28 对；三点恒等式的单项式数、证书矩阵阶数、
-   Lean 文件长度都随 N 增长（N=7 的 Solution.lean 已 17,895 行）。工程上必须先建
-   证书生成引擎（批量产出精确有理矩阵＋独立复核），再谈证明。
-2. **能量间隙窄**：猜测最优 32.71695 与 M1 目标 32.3125 之间只有 0.405，而三点
-   SDP 在 N=10 的实测紧度未知（下一运行的首要数值任务）。若三点界只能到
-   32.3–32.5，就得像 N=7 那样靠 slab＋cap 补漏，分裂树变大。
-3. **非普遍最优**：KLT §8 给出了 N=8 反例——同一构型族对不同完全单调势并非都最优。
-   N=10 的 Coulomb 最优 D4d 是否也是对数能量最优、是否 s-稳定，都需要单独检查；
-   本项目只承诺 s=1，不要在证明里引入"普遍最优"式论证。
-4. **唯一性的表述**：构型带参数 `z`，"唯一"只能写成"任何全局最小者同余于某个
-   `gyroSqDip z`"（挑战文件 `thomson_ten_unique` 的形式）。等号构型恢复（Step 5）
-   必须同时恢复 `z` 的值，比 N=7 的固定候选多一层。
-5. **与 N=9 的联动**：N=9（TTP，D3h）与 N=10（D4d）证明机制高度同源；两仓库的
-   引理库（`cyl`/`norm_sq_cyl`/三点恒等式骨架）应保持同构，便于互相移植，但**不要**
-   在未证明前共享未验证的数值常数。
+## 3. Local Strict Minimality and Global Uniqueness (`StageB/LocalMinL6.lean`)
 
-## 5. 建议执行顺序（后续运行）
-
-1. **数值员**：Gegenbauer-LP 与三点 SDP 在 N=10 的紧度扫描（定分裂树规模）；
-   `z*` 的最小多项式与 `E*` 的代数封闭形式；次低极小/鞍点的间隙测量
-   （eigenvector-following，Wales–Ulker 式）。
-2. **证书引擎**：精确有理证书的生成与独立复核工具（对应 N7 工作流中的
-   `thomson_certs.exact.is_positive_definite` 角色）。
-3. **形式化员**：Solution.lean 按"M0 → 矩不等式 → M1 → 三点恒等式 → 分裂骨架 →
-   刚性收尾 → 两定理合拢"顺序铺设；先复现挑战文件的定义段前缀（逐字节一致），
-   再动证明体。
-4. **验证员**：`check.sh` 全链路（含负控制）在真 Lean 环境跑通后，把
-   `SHA256SUMS.txt` 钉死（`scripts/pin_hashes.sh`），冻结挑战文件。
+Inside the $1/500$ Frobenius ball around $P = \mathrm{GSD}(z^*)$:
+- **Compact $O(3)$ rotational gauge fixing (`exists_gauge`)** maximizes $\sum_i \langle g(y_i), P_i \rangle$ over $g \in O(3)$ so the displacement $d_i = g(y_i) - P_i$ satisfies the linearized rotational orthogonality constraints $\sum_i P_i \times d_i = 0$.
+- **Exact equilibrium criticality (`gsd_critical`)** eliminates the first-order term via radial Lagrange multipliers $\lambda_R(z^*), \lambda_P(z^*)$.
+- **Algebraic Bregman–Young bound (`breg_ge_quad`)** and a **$30 \times 30$ integer-Cholesky penalized Hessian certificate (`hessian_lower_bound`, $\mu \ge 991/100000$)** establish internally inside `local_min_ball` the net coercivity bound
+  $$E(y) - E(P) \;\ge\; \frac{1}{200}\sum_{i=0}^{9}\|g(y_i) - P_i\|^2,$$
+  proving both global optimality (`thomson_ten`) and $O(3) \times S_{10}$ uniqueness (`thomson_ten_unique`, `thomson_ten_main`).

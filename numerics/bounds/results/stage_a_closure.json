@@ -1,0 +1,174 @@
+{
+  "problem": "Thomson N=10 (D4d gyroelongated square bipyramid)",
+  "architecture": "2-cert-untyped-S3 (M=10,K=10 global [-1,1] + M=6,K=6 antipodal-forcing [-4/5,1])",
+  "closed": true,
+  "generated_utc": "2026-11-23T22:10:42.303944+00:00",
+  "code_version": "ea36320-dirty",
+  "elapsed_s": 80.48,
+  "z_star": {
+    "z_lo": "211343712021993033/500000000000000000",
+    "z_hi": "422687424043986067/1000000000000000000",
+    "dE_lo_hi": -7.736798993377122e-18,
+    "dE_hi_lo": 3.820554303209139e-17,
+    "E_star_lo": "32.71694946014758814049715",
+    "E_star_hi": "32.71694946014758816861697",
+    "E_gsd_hi": "163584747300737941/5000000000000000",
+    "margin_E_gsd_hi": 3.138303168704461e-17
+  },
+  "global_cap_M10K10": {
+    "ok": true,
+    "cert_path": "certificates/n10-symcap-m1_M10K10.json",
+    "sha256": "43facc865bff192b3005480463ddfa00eec939ecb4bdf98e693f94096888bef7",
+    "n": 10,
+    "a0": "-1",
+    "M": 10,
+    "K": 10,
+    "blocks_verified": 24,
+    "R1": 3.717154309557717e-33,
+    "R2": 3.1227828512398117e-31,
+    "certified_exact": "5566500500365870585585652424939038034757/170141183460469231731687303715937237125",
+    "certified_float": 32.71694946014759,
+    "margin_vs_E_star": -8.58544532431027e-19,
+    "identity_checked": true,
+    "identity_error": 0,
+    "verify_s": 79.65
+  },
+  "antipodal_forcing_M6K6": {
+    "ok": true,
+    "cert_path": "certificates/n10-symcap-m4o5_M6K6.json",
+    "sha256": "7ab9cee32fae207f01d35983f64dee97c1a22177049e7c6836e8aed3c9254a08",
+    "n": 10,
+    "a0": "-4/5",
+    "M": 6,
+    "K": 6,
+    "blocks_verified": 20,
+    "R1": 8.650593538184639e-36,
+    "R2": 6.706473200204657e-35,
+    "certified_exact": "64899805248069754517217716458293641496565809287420783334184061622618759239633104067947911165239214626716568912697573494300704209289897464627697186028985722480251563991418484316464984309900598173356644336454529485604264844176130441534559899847069298023947889935513663675045386046094922140430282660985938472773051844068850614520856402516182595754484089151102622979661621244162518649737603573431104726386279757616737926294962332929080872758040834927221675213625855195670825861809906148810981295267843691862315410270870753542930432/1983090041533247759331165652824787255947049400709060392933011084227736976819713642056813988990921923531828625779993451010542847598486210263010958276013245323647918479592361396337057151790175597689248936621095417047843089641463625904361897219975274905546880802732079554316103874334755584569291029829584300484668166634680449270211538984508386209577980385995916772248358322972331507360165363402547402227998270539528402281471342043241545944440017939430162189156075379002654692547178652080833570264795618146246812941298263424757507",
+    "certified_float": 32.72660539301169,
+    "margin_vs_E_star": 0.009655932864097855,
+    "identity_checked": true,
+    "identity_error": 0,
+    "verify_s": 0.22
+  },
+  "l3_coercivity": {
+    "ok": true,
+    "pieces": 7,
+    "boxes_checked": 7,
+    "min_gap_y_certified": 9.215737398455737e-15,
+    "threshold_y": 9.260297402546186e-17,
+    "margin_ratio": 99.51880590705221
+  },
+  "l4_rigidity": {
+    "ok": true,
+    "disjoint_ok": true,
+    "min_non0_lo": -0.7594864480866922,
+    "valid_PR": [
+      [
+        3,
+        6
+      ],
+      [
+        6,
+        3
+      ]
+    ],
+    "uu_tris": [
+      [
+        2,
+        4,
+        4
+      ]
+    ],
+    "uul_diag": [
+      [
+        1,
+        5
+      ],
+      [
+        1,
+        6
+      ]
+    ],
+    "surv_u012_w": [
+      [
+        1,
+        1,
+        5
+      ],
+      [
+        1,
+        5,
+        5
+      ],
+      [
+        5,
+        1,
+        1
+      ],
+      [
+        5,
+        5,
+        1
+      ]
+    ],
+    "d4_ident_lo": 0.5004889176601899,
+    "d4_opp_hi": -0.4544157938864892,
+    "d4_diag_hi": -0.30381492263961635
+  },
+  "l5_alignment": {
+    "ok": true,
+    "frob_hi": 0.0007179724801271724,
+    "R_ball": 0.002,
+    "ratio": 0.35898624006358615
+  },
+  "l6_local_min": {
+    "ok": true,
+    "r_ball": 0.002,
+    "c_max_hi": 1.024768686115968,
+    "err_norm": 1e-05,
+    "err_q": 0.00020290419985096163,
+    "err_rad": 1.4640164344454966e-05,
+    "shift_certified": 0.02,
+    "net_quadratic_lb": 0.019772455635804584
+  },
+  "negative_controls": {
+    "all_passed": true,
+    "count": "8/8",
+    "details": {
+      "NC1_tampered_bound": {
+        "passed": true,
+        "exit_code": 1,
+        "exit_code_opt": 1
+      },
+      "NC2_inflated_l3_gap": {
+        "passed": true
+      },
+      "NC3_inflated_l4_rho": {
+        "passed": true
+      },
+      "NC4_exceeded_l6_radius": {
+        "passed": true
+      },
+      "NC5_tampered_psd_diag": {
+        "passed": true,
+        "exit_code": 1
+      },
+      "NC6_tampered_a0_below_m1": {
+        "passed": true,
+        "exit_code": 1
+      },
+      "NC7_tampered_global_offdiag_psd": {
+        "passed": true,
+        "exit_code": 1
+      },
+      "NC8_l6_upper_pole_and_tau": {
+        "passed": true,
+        "pole_reason": "upper shifted distance non-positive (pole singularity)",
+        "tau_reason": "tau_cap too small",
+        "nonpos_r_reason": "r_ball and tau_cap must be strictly positive",
+        "nonpos_tau_reason": "r_ball and tau_cap must be strictly positive"
+      }
+    }
+  }
+}

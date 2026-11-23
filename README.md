@@ -1,95 +1,81 @@
-# Thomson 问题 N = 10：奠基仓库（Lean 挑战＋数值复现）
+# The Thomson Problem for $N = 10$: Complete Lean 4 Formal Proof Package
 
-十个电子在单位球面上按库仑势排斥，求总静电能最小的构型——这是 Thomson 问题中
-尚未解决的 `N = 10` 情形。本仓库是该证明工程的**奠基阶段**产物：固定命题（Lean
-挑战文件）、复现参考数值（Python），以及攻坚路线（notes）。**命题本身尚未证明**：
-挑战文件中的四条定理全部以 `sorry` 结尾。
+Among all configurations of ten distinct points on the unit sphere $S^2 \subset \mathbb{R}^3$, the $D_{4d}$ **gyroelongated square bipyramid** `gyroSqDip z*` ($z^* \approx 0.42268742404398606617$, $E(z^*) \approx 32.71694946014758815456$) uniquely minimizes the Coulomb energy $E(x) = \sum_{1 \le i < j \le 10} \|x_i - x_j\|^{-1}$ up to orthogonal transformations $O(3)$ and point relabelings $S_{10}$.
 
-- 命题（`formal/lean/ComparatorChallenges/ThomsonN10.lean`）：`thomson_ten_M0`、
-  `thomson_ten_M1`、`thomson_ten`、`thomson_ten_unique`。
-- 数值（`numerics/`）：`optimize.py`（多起点全局优化）、`family.py`（D4d 族一维优化）、
-  `energy.py`（能量函数）。
-- 路线（`notes/strategy.md`）：三点 SDP 上界 → slab 分裂 → 管状邻域＋刚性论证。
+This repository contains the arXiv paper, the complete kernel-checked **Lean 4** formal proof (Stage B), the independent 50-digit interval-arithmetic verification suite (Stage A), all exact certificates, and one-command verification scripts.
 
-## 定理陈述
+## Start Here
 
-设 `S² ⊂ ℝ³` 为单位球面，`x = (x₁, …, x₁₀)` 是 `S²` 上十个两两不同的点，其库仑能量为
+- **[paper/main.tex](paper/main.tex)**: arXiv-ready LaTeX manuscript (with vector figures in `paper/figures/` and ready-to-upload archive `paper/arxiv-submission.tar.gz`; metadata in [paper/arxiv_metadata.txt](paper/arxiv_metadata.txt)).
+- **[info/THEOREM_MAP.md](info/THEOREM_MAP.md)**: exact section-by-section map from every mathematical lemma in the paper to Lean 4 declarations and line numbers.
+- **[REPRODUCE.md](REPRODUCE.md)**: step-by-step build and verification instructions (Lean 4 + Stage A Python checks).
+- **[formal/lean/ThomsonN10/Solution.lean](formal/lean/ThomsonN10/Solution.lean)**: complete formal proofs of all four fixed challenge theorems (`thomson_ten_M0`, `thomson_ten_M1`, `thomson_ten`, `thomson_ten_unique`) plus the strengthened `thomson_ten_main`.
+- **[formal/lean/ComparatorChallenges/ThomsonN10.lean](formal/lean/ComparatorChallenges/ThomsonN10.lean)**: fixed challenge statements (statements unchanged since initial commit; file frozen since commit `ea36320` and pinned in `SHA256SUMS.txt`).
 
-    E(x) = Σ_{1≤i<j≤10} 1 / ‖xᵢ − xⱼ‖。
+## Main Theorems Proved in Lean 4
 
-固定在 `ComparatorChallenges/ThomsonN10.lean`（命名空间 `ThomsonN10`）中的四条命题是：
+All four challenge statements fixed in `ComparatorChallenges/ThomsonN10.lean` are proved in `ThomsonN10/Solution.lean` on pinned **Lean `v4.34.1`** and **Mathlib `d13f23b723b8a846827a245b89c10fc7d3f11612`**:
 
-1. **M0（平凡基线）** `thomson_ten_M0`：对每个可采纳构型 `x`，`E(x) ≥ 45/2 = 22.5`
-   （共 `C(10,2) = 45` 对，每对距离至多 `2`）。
-2. **M1（第一阶段目标）** `thomson_ten_M1`：`E(x) ≥ 517/16 = 32.3125`（两点/平均化型
-   下界，先于三点半定机制；仍比猜测最优低 `0.404…`）。
-3. **主目标** `thomson_ten`：存在 `z ∈ (0,1)` 使得 `gyroSqDip z` 是全局能量最小者。
-4. **唯一性** `thomson_ten_unique`：任何全局最小者在 `ℝ³` 的线性等距变换与点的重排
-   之下等于某个 `gyroSqDip z`（`z ∈ (0,1)`）；全局最优以"∀ y, E x ≤ E y"为假设。
+| Lean Theorem | Statement | Axioms |
+|---|---|---|
+| `ThomsonN10.thomson_ten_M0` | $\forall x \in \mathrm{SphereConfig}\;10,\; 45/2 \le E(x)$ | `[propext, Classical.choice, Quot.sound]` |
+| `ThomsonN10.thomson_ten_M1` | $\forall x \in \mathrm{SphereConfig}\;10,\; 517/16 \le E(x)$ | `[propext, Classical.choice, Quot.sound]` |
+| `ThomsonN10.thomson_ten` | $\exists z \in (0,1),\; \forall x \in \mathrm{SphereConfig}\;10,\; E(\mathrm{gyroSqDip}\;z) \le E(x)$ | `[propext, Classical.choice, Quot.sound]` |
+| `ThomsonN10.thomson_ten_unique` | Every global minimizer equals $g \circ \mathrm{gyroSqDip}\;z \circ \sigma$ for $g \in O(3)$, $\sigma \in S_{10}$, $z \in (0,1)$ | `[propext, Classical.choice, Quot.sound]` |
+| `ThomsonN10.thomson_ten_main` | Strengthened outer-quantified theorem: $\exists z^* \in [z^*_{\mathrm{lo}}, z^*_{\mathrm{hi}}]$ ($\mathrm{critGap}(z^*)=0$) proving global optimality and $E(x)=E(\mathrm{GSD}(z^*)) \iff x \in (O(3)\times S_{10})\cdot\mathrm{GSD}(z^*)$ | `[propext, Classical.choice, Quot.sound]` |
 
-## 猜测最优构型与参考能量
+## Proof Overview (Two Untyped $S_3$ Certificates, Zero DFS, Zero SVD)
 
-猜测的最优构型是 **D4d 陀螺四方双棱锥（gyroelongated square bipyramid）**：两个边长为
-`√2·√(1−z²)` 的正方形位于高度 `±z`、半径 `√(1−z²)` 处，相对扭转 `π/4`，外加南北两极。
-`gyroSqDip z` 的精确定义（索引 0–3 上方正方形，角 `π/4 + kπ/2`；索引 4–7 下方正方形，
-角 `kπ/2`；索引 8、9 为两极）见挑战文件，其 Python 对应物见 `numerics/energy.py`。
+Unlike $N=7$ and $N=9$, our $N=10$ proof requires **no** typed $(2,8)$-slab split, **no** backtracking DFS, and **no** matrix SVD/Procrustes library. Given any configuration $x \in \mathrm{SphereConfig}\;10$ with $E(x) \le E_{\mathrm{gsd,hi}} = 327169494601475882 / 10^{16}$:
 
-数值参考值（`numerics/optimize.py` 与 `numerics/family.py` 在本机复现，64 个随机起点
-全部收敛到同一极小盆）：
+1. **Antipodal Forcing (`StageB/AntiForcingCert.lean`):** A small untyped $S_3$-invariant degree-$10$ three-point SDP certificate ($M=K=6$, scale $2^{72}$) on $[-4/5, 1]$ proves that every configuration with all $t_{ij} \ge -4/5$ satisfies $E(x) \ge 32.725975\ldots > E_{\mathrm{gsd,hi}} + 9.026 \times 10^{-3}$, forcing at least one near-antipodal pair $t_{i_0 j_0} < -4/5$.
+2. **Global Sharp $S_3$ Certificate & Bernstein Tube Forcing (`StageB/CapCert.lean`):** A single global untyped $S_3$-invariant degree-$18$ three-point SDP certificate ($M=K=10$, scale $2^{160}$, verified across **19 parallel 2D-Kronecker slices** via binary bit-tries) on all of $[-1, 1]$ yields a certified lower bound within $1.834 \times 10^{-18}$ of $E(\mathrm{gyroSqDip}\;z^*)$ (per-pair deficit budget $2\Delta_{\mathrm{cap}} - R_2 \le 9.4546 \times 10^{-17} < \varepsilon_y = 5 \times 10^{-16}$). A $7$-piece degree-$37$ Bernstein polynomial certificate (`CapCertBernData.lean`) forces every pair either into Tube 0 ($[-1, -1 + 10^{-7}]$) or within $1/20000 = 5 \times 10^{-5}$ of one of the six interior levels $\nu_1(z^*),\dots,\nu_6(z^*)$.
+3. **Zero-DFS Rigidity & Explicit Gram–Schmidt Alignment (`StageB/RigidityL45.lean`):** Five kernel-checked scale-$10^8$ interval $\det_3/\det_4$ lemmas directly determine a permutation $\sigma \in S_{10}$ matching all 45 pair colors to `nodeOf10` with **zero** DFS, and explicit Gram–Schmidt orthogonalization on $(x_{\sigma(8)}, x_{\sigma(4)}, x_{\sigma(5)})$ yields $g_1 \in O(3)$ with $\sum_{i=0}^9 \|g_1(x_{\sigma(i)}) - \mathrm{GSD}(z^*)_i\|^2 \le (1/500)^2$ (`l5_frobSq.hi` reduces definitionally to `67`, i.e., `67/10^8`, and `l5_gs_ok` certifies `l5_frobSq.hi ≤ 400 = (1/500)^2 × 10^8`) with **zero** SVD machinery.
+4. **Strict Local Minimality (`StageB/LocalMinL6.lean`):** IVT isolation of $z^*$ (width $10^{-18}$, `critGap z* = 0`), compact $O(3)$ rotational gauge fixing, exact equilibrium criticality, an algebraic Bregman–Young quadratic bound, and a $30\times 30$ integer-Cholesky penalized Hessian bound ($\mu \ge 991/100000$) establish internally inside `local_min_ball` that $E(y) - E(P) \ge \frac{1}{200}\sum_{i=0}^9 \|g(y_i) - P_i\|^2$, concluding global optimality and $O(3) \times S_{10}$ uniqueness.
 
-| 量 | 值 |
-|---|---|
-| 族最优参数 `z*` | ≈ 0.4226874241 |
-| 猜测最小能量 `E(gyroSqDip z*)` | ≈ 32.7169494601 |
-| 与文献参考值 32.71694946 之差 | < 1.5e-10 |
+## Repository Layout
 
-族能量的闭式（七个距离型：方形边 8 条、方形对角线 4 条、跨方形近/远各 8 对、
-方形-近极 8 对、方形-远极 8 对、极-极 1 对，`r = √(1−z²)`）：
+```text
+thomson-n10/
+├── README.md                  This overview
+├── REPRODUCE.md               Full reproduction instructions
+├── PROGRESS.md                Campaign and verification log
+├── paper/                     arXiv LaTeX source (main.tex), BibTeX, figures, submission tarball
+├── info/THEOREM_MAP.md        Paper-to-Lean theorem & line-number index
+├── formal/lean/               Self-contained Lake package (Lean v4.34.1, Mathlib d13f23b7; 35 modules, 12,088 lines)
+│   ├── ComparatorChallenges/  Fixed challenge statements (frozen since ea36320, pinned in SHA256SUMS.txt)
+│   ├── ThomsonN10/Solution.lean  Proofs of M0, M1, thomson_ten, thomson_ten_unique, thomson_ten_main (465 lines)
+│   ├── ThomsonN10/M0M1.lean      Self-contained M0 (45/2) and M1 (517/16) proofs (275 lines)
+│   ├── ThomsonN10/StageB/        33 Stage B modules (1.65 MB, 11,348 lines, 52 decide +kernel sites)
+│   ├── SHA256SUMS.txt            SHA-256 pins for all 47 other tracked files in formal/lean/
+│   └── scripts/                  check.sh, CheckAxioms.lean, DumpBody.lean, compare_statements.py, negative-control.sh, pin_hashes.sh
+├── certificates/              2 proof-bearing untyped S_3 certificates + 3 archived diagnostic comparison certificates (Table 2)
+├── numerics/                  SDP solvers, Stage A 50-dps closure verifier, Lean exporters
+├── notes/                     Proof strategy notes
+└── LICENSE                    Apache-2.0 license
+```
 
-    E(z) = 2(2√2+1)/r + 8/√(r²(2−√2)+4z²) + 8/√(r²(2+√2)+4z²)
-           + 8/√(2−2z) + 8/√(2+2z) + 1/2，
+## Quick Verification Commands
 
-`z*` 由驻性方程 `dE/dz = 0` 刻画（`numerics/family.py` 输出驻性残差 0）。
+```sh
+# Lean 4 full verification gate (SHA256 pin + full-cone token scan + build + axioms + statement comparison)
+bash formal/lean/scripts/check.sh
+bash formal/lean/scripts/negative-control.sh
 
-## 两阶段验收标准
+# Independent Stage A exact Fraction + 50-dps interval-arithmetic verification
+python3 numerics/bounds/stage_a_closure.py
+```
 
-**第一阶段（严格数值，本仓库已具备）**
+## Author & License
 
-1. `python3 numerics/optimize.py` 退出码为 0：≥ 40 个随机起点的多起点优化找到的最优
-   能量满足 `|E_best − 32.71694946| < 1e-6`（脚本内 `assert`，不满足即 `sys.exit(1)`），
-   并把最优坐标以 17 位精度写入 `numerics/reference_config.json`。
-2. `python3 numerics/family.py` 退出码为 0：`gyroSqDip` 族一维优化的 `z*`、`E(z*)` 与
-   全局优化器输出一致（能量差 < 1e-9，成对距离谱一致 < 1e-6，闭式交叉核对 < 1e-9）。
+- **Author:** Yang Li (Changsha University of Science and Technology, Changsha, China; ORCID: [0009-0005-2070-2282](https://orcid.org/0009-0005-2070-2282); Email: `ly3069777195@outlook.com`)
+- **License:** Apache-2.0 ([LICENSE](LICENSE))
 
-**第二阶段（Lean 证明，未来运行）**
+## References
 
-3. `bash formal/lean/scripts/check.sh` 打印 `DONE`：钉哈希（`SHA256SUMS.txt` 钉好后）、
-   禁 token 扫描、构建（挑战文件恰好 4 个 `declaration uses sorry` 警告、解文件 0 个）、
-   公理检查（仅 `propext, Classical.choice, Quot.sound`）、语句逐字比对；随后
-   `bash formal/lean/scripts/negative-control.sh` 打印 `NEGATIVE CONTROL OK`。
-   工具链 `leanprover/lean4:v4.34.1` ＋ Mathlib `d13f23b7…` 与 N=7 参考仓库同钉，
-   **一律禁止 `lake update`**。
-
-## 当前状态
-
-- 数值阶段：**完成**（见上表与 `PROGRESS.md` 记录的实跑命令与输出）。
-- Lean 阶段：**奠基**。挑战文件已写好（4 个 sorry），可采纳性引理（`gyroSqDip_injective`、
-  `gyroSqDip_mem`）按参考仓库模式完整写出；四条挑战定理未证明。
-  `ThomsonN10/Solution.lean` 为占位。**注意**：本机环境未能在奠基运行中获取
-  Mathlib，`lake build` 未运行过（详见 `PROGRESS.md` 的"Lean 构建实录"），故挑战
-  文件尚未经过编译检验。
-- 方法蓝本：Kryvonos–Liehr–Taylor 的 N=8 论文（`references/klt-n8-paper.pdf`）、
-  Vals AI 的 N=7 仓库（`references/thomson-n7-lean`，四层方法：三点 SDP 主界 → slab
-  分裂 → cap 刚性 → 精确二阶局部极小性）。
-
-## 仓库布局
-
-    README.md            本文件
-    PROGRESS.md          进展日志（每次运行追加；本次为奠基运行）
-    notes/strategy.md    攻坚路线（N=10 的机会与风险）
-    numerics/            energy.py / optimize.py / family.py / reference_config.json
-    formal/lean/         自包含 Lake 包（仅依赖 Mathlib，rev 与 N=7 参考仓库同钉）
-      ComparatorChallenges/ThomsonN10.lean   固定命题（4 个 sorry）
-      ThomsonN10.lean / ThomsonN10/Solution.lean   根模块与证明占位
-      scripts/           check.sh、DumpBody.lean、compare_statements.py、
-                         CheckAxioms.lean、negative-control.sh、pin_hashes.sh
+- J. J. Thomson (1904), *On the structure of the atom*, Phil. Mag. 7, 237–265.
+- C. Bachoc, F. Vallentin (2008), *New upper bounds for kissing numbers from semidefinite programming*, J. Amer. Math. Soc. 21, 909–924.
+- H. Cohn, J. Woo (2012), *Three-point bounds for energy minimization*, J. Amer. Math. Soc. 25, 929–958.
+- L. Kryvonos, L. Liehr, M. A. Taylor (2026), *Energy minimization for eight points on the sphere*, arXiv:2609.22077.
+- Vals AI (2026), *The pentagonal bipyramid is the unique minimiser of the Coulomb energy of seven points on the sphere*, https://github.com/huwngtran/thomson-n7-lean.
+- Y. Li (2026), *The tricapped trigonal prism is the unique minimizer of the Coulomb energy of nine points on the sphere*, Zenodo preprint, https://doi.org/10.5281/zenodo.24453172, https://github.com/Refrain-Xe/Thomson-N-9-Formalization-And-Verification.

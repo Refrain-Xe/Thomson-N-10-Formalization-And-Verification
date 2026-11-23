@@ -54,7 +54,7 @@
     ]
   ],
   "energy_ref": 32.71694946,
-  "energy_ref_source": "thomson-workflow/data/energies.json",
+  "energy_ref_source": "built-in reference (32.71694946)",
   "abs_deviation": 1.475726207900152e-10,
   "n_starts": 64,
   "seed": 20261002,

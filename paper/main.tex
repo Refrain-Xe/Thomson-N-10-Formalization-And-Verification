@@ -1,0 +1,774 @@
+\ifx\XeTeXversion\undefined
+\pdfoutput=1
+\fi
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{listings}
+\usepackage{xurl}
+% Allow line breaks after underscores inside long Lean identifiers
+\let\origunderscore\_
+\renewcommand{\_}{\origunderscore\allowbreak}
+\setlength{\emergencystretch}{3em}
+\raggedbottom
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!70!black,urlcolor=blue!70!black]{hyperref}
+\pdfstringdefDisableCommands{\let\_\origunderscore}
+
+% Theorem environments
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+% Clean code listings (pure ASCII safe for arXiv pdflatex)
+\lstdefinelanguage{Lean4}{
+  keywords={abbrev,def,noncomputable,theorem,lemma,structure,inductive,where,if,then,else,fun,by,in,forall,exists,Set,Fin,Real,Matrix,Equiv,Perm},
+  sensitive=true,
+  morecomment=[l]{--},
+  morecomment=[s]{/-}{-/}
+}
+\lstset{
+  language=Lean4,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries\color{blue!60!black},
+  commentstyle=\itshape\color{black!55},
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{black!25},
+  backgroundcolor=\color{black!2},
+  xleftmargin=0.8em,
+  xrightmargin=0.8em,
+  aboveskip=0.8em,
+  belowskip=0.8em,
+  breaklines=true,
+  columns=fullflexible
+}
+
+% Standard notation
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Sph}{\mathbb{S}^2}
+\newcommand{\ip}[2]{\langle #1, #2 \rangle}
+\newcommand{\norm}[1]{\lVert #1 \rVert}
+\newcommand{\Frob}[1]{\lVert #1 \rVert_{\mathrm{F}}}
+\newcommand{\GSD}{X_{\mathrm{GSD}}}
+\newcommand{\Egsdhi}{E_{\mathrm{gsd,hi}}}
+
+\title[The Thomson Problem for Ten Points on the Sphere]{%
+The Gyroelongated Square Bipyramid Is the Unique Minimizer of the Coulomb Energy of Ten Points on the Sphere}
+
+\author{Yang Li}
+\address{Changsha University of Science and Technology, Changsha, China}
+\email{ly3069777195@outlook.com}
+\urladdr{https://orcid.org/0009-0005-2070-2282}
+
+\subjclass[2020]{Primary 52A40, 31C20; Secondary 90C22, 68V20, 52C17}
+\keywords{Thomson problem, Coulomb energy, spherical codes, three-point semidefinite programming bounds, gyroelongated square bipyramid, computer-assisted proof, Lean~4}
+
+\date{November 24, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We prove that among all configurations of ten distinct points on the unit sphere $\Sph \subset \R^3$, the Coulomb energy
+\[
+  E(x) = \sum_{1 \le i < j \le 10} \frac{1}{\norm{x_i - x_j}}
+\]
+is globally minimized by the $D_{4d}$ gyroelongated square bipyramid $\GSD(z^*)$ with optimal square half-height $z^* \approx 0.42268742404398606617$ and minimum energy $E(\GSD(z^*)) \approx 32.71694946014758815456$, and that every global minimizer is obtained from $\GSD(z^*)$ by an orthogonal transformation of $\R^3$ and a relabeling of the points.
+
+Remarkably, our computer-assisted proof requires \emph{no} typed $(2,8)$-slab decomposition.
+Instead, it uses just two untyped $S_3$-equivariant three-point semidefinite programming (SDP) certificates with uncapped azimuthal harmonics $K = M$:
+first, a single \emph{global} degree-$18$ certificate ($M=10$, $K=10$) on the entire interval $[-1,1]$ achieves a certified lower bound within $1.834 \times 10^{-18}$ of $E(\GSD(z^*))$ (exact rational Stage~A gap $8.59 \times 10^{-19}$), and combined with a $7$-piece degree-$37$ Bernstein polynomial certificate confines every pairwise inner product to seven narrow tubes around the spectrum of $\GSD(z^*)$ (within $10^{-7}$ of $-1$ for the antipodal level and within $5 \times 10^{-5}$ of the six interior levels);
+second, a small degree-$10$ antipodal-forcing certificate ($M=6$, $K=6$) on $[-4/5, 1]$ excludes all configurations lacking a near-antipodal pair by margin $> 9.02 \times 10^{-3}$, thereby supplying the antipodal pole pair directly.
+From the seven tubes and the antipodal pair, five scale-$10^8$ interval Gram determinant lemmas ($\det_3 \ge 0$, $\det_4 = 0$) establish combinatorial rigidity to the $S_{10}$ orbit of $\GSD(z^*)$ with \emph{zero} backtracking search, an explicit Gram--Schmidt frame aligns the configuration into a Frobenius ball of radius $1/500$ with \emph{zero} SVD or polar-factorization machinery, and compact $O(3)$ gauge fixing, Bregman--Young bounds, and a $30\times 30$ integer-Cholesky Hessian certificate prove strict local minimality with quadratic coercivity constant $1/200$.
+
+Every step is formally verified inside the Lean~4 kernel over Mathlib (Lean~\texttt{v4.34.1}) using exact integer and rational arithmetic---with binary bit-tries and $19$ parallel two-dimensional Kronecker evaluation slices---across $35$ compact project modules ($12{,}088$ lines), with zero \texttt{sorry}s, no \texttt{native\_decide}, and only Lean's three standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Given $N$ distinct points $x = (x_1,\dots,x_N)$ on the unit sphere $\Sph = \{v \in \R^3 : \norm{v} = 1\}$, the classical \emph{Thomson problem}~\cite{Thomson1904} asks for the global minimizers of the discrete Coulomb energy
+\begin{equation}\label{eq:energy}
+  E(x) \;=\; \sum_{1 \le i < j \le N} \frac{1}{\norm{x_i - x_j}} \;=\; \sum_{1 \le i < j \le N} \varphi(\ip{x_i}{x_j}),
+  \qquad \varphi(t) := \frac{1}{\sqrt{2 - 2t}}.
+\end{equation}
+While conjectured global minima have been catalogued numerically for over a century~\cite{ErberHockney1991,WalesUlker2006}, rigorous proofs of global optimality and uniqueness exist for only a handful of particle counts.
+For $N \in \{2, 3, 4, 6, 12\}$, the configurations are universally optimal across all completely monotonic potentials of squared distance, following linear programming bounds~\cite{Yudin1992,Andreev1996,KolushovYudin1997,CohnKumar2007}.
+The five-point case $N = 5$ was proved by Schwartz~\cite{Schwartz2013,Schwartz2023} via branch-and-bound.
+Building on the three-point semidefinite programming (SDP) hierarchy of Bachoc--Vallentin~\cite{BachocVallentin2008} and Cohn--Woo~\cite{CohnWoo2012}, exact computer-assisted proofs verified in Lean~4 recently settled $N = 8$ (the $D_{4d}$ square antiprism~\cite{KLT2026,TZ2026}), $N = 7$ (the $D_{5h}$ pentagonal bipyramid~\cite{ValsN72026}), and $N = 9$ (the $D_{3h}$ tricapped trigonal prism~\cite{Li2026N9}).
+
+In this paper we settle the ten-point Thomson problem, proving both global optimality and rigid $O(3)\times S_{10}$ uniqueness of the $D_{4d}$ gyroelongated square bipyramid (GSD), together with a complete, self-contained, kernel-checked Lean~4 formalization.
+
+\subsection{Why \texorpdfstring{$N = 10$}{N = 10} collapses to two untyped \texorpdfstring{$S_3$}{S3} certificates---with zero DFS and zero SVD}\label{subsec:breakthroughs}
+At first sight, $N = 10$ appears strictly harder than both $N = 7$ and $N = 9$: like $N = 7$, the conjectured minimizer $\GSD(z^*)$ contains an antipodal pair of poles $(0,0,\pm 1)$ at $t = -1$ and two non-equivalent vertex orbits (two poles and eight ring vertices forming two squares twisted by $\pi/4$); moreover, it has $\binom{10}{2} = 45$ pairs spanning \emph{seven} distinct inner-product levels $\nu_0(z^*) < \dots < \nu_6(z^*)$, and the nearest two levels $\nu_5(z^*) \approx 0.40211$ and $\nu_6(z^*) \approx 0.42269$ are separated by only $0.02058$.
+Prior experience with $N = 7$~\cite{ValsN72026} (which needed five $(2,5)$-typed slabs, a typed cap, and an untyped exclusion certificate) and $N = 9$~\cite{Li2026N9} (which needed a $(2,7)$-typed slab, a $28$-leaf DFS, and a $5{,}981$-line Procrustes/polar-factorization library) suggested a heavy typed-slab architecture.
+Instead, four structural collapses make our $N = 10$ proof \emph{dramatically simpler and shorter} than $N = 9$:
+\begin{enumerate}[leftmargin=2.2em]
+  \item \emph{Global untyped zero-gap closure on all of $[-1,1]$.} Lifting the azimuthal harmonic ceiling to $K = M = 10$ (so harmonic orders $k = 0,\dots,9$ are all active, capturing the $8$-fold improper rotation symmetry of $D_{4d}$) allows a \emph{single global untyped $S_3$-invariant degree-$18$ SDP certificate} on the entire interval $[-1,1]$ (only $24$ blocks) to reach $E^* - 8.59 \times 10^{-19}$ in exact rational arithmetic (and $E^* - 1.834 \times 10^{-18}$ in integer Cholesky form inside Lean~4), with \emph{no} spurious contacts and \emph{no} $(2,8)$-typed certificate required at all. (We also solved the $(2,8)$-typed hierarchy at $M = K = 7$ as an independent diagnostic; see Table~\ref{tab:sdp-sweep}.)
+  \item \emph{Untyped antipodal forcing.} Because $\GSD(z^*)$ contains an antipodal pair, excluding configurations with all inner products $\ge -4/5$ requires only a tiny untyped $S_3$-invariant degree-$10$ certificate ($M = K = 6$, $20$ blocks) on $[-4/5, 1]$, which gives a lower bound exceeding $\Egsdhi$ by $> 9.02 \times 10^{-3}$. Thus every low-energy configuration contains a pair $< -4/5$, which is immediately forced into the pole--pole tube $[-1, -1 + 10^{-7}]$.
+  \item \emph{Zero-DFS elementary combinatorial rigidity.} Anchoring on the forced antipodal pair $(p_0, p_1)$, the $3$-point Gram inequality $\det_3 \ge 0$ partitions the remaining eight points into an upper set $U$ and lower set $L$; the $4$-point identity $\det_4 = 0$ forbids monochromatic triangles inside $U$ and $L$, forcing $|U| = |L| = 4$ with unique squares of side color $4$ and diagonal color $2$; and three more explicit $\det_4$ sign tests fix the unique $\pi/4$ antiprism twist between $U$ and $L$. All $45$ pair colors are determined with \emph{zero} tree search or backtracking.
+  \item \emph{Zero-SVD explicit Gram--Schmidt alignment.} Because we have an explicit pole $w_8$ and two adjacent square vertices $w_4, w_5$ of the relabeled configuration $w := x \circ \sigma$, Gram--Schmidt orthogonalization of $(w_8, w_4, w_5)$ produces an explicit linear isometry $g_1 \in O(3)$ directly from the $45$ Gram entries, entering the $1/500$ Frobenius ball with certified squared chordal distance $\le 67 \times 10^{-8} < 400 \times 10^{-8} = (1/500)^2$---eliminating $5{,}981$ lines of formal Procrustes/polar-factorization machinery.
+\end{enumerate}
+
+\subsection{Main theorem}\label{subsec:main-thm}
+For cylindrical coordinates $\mathrm{cyl}(\rho,\theta,h) := (\rho\cos\theta, \rho\sin\theta, h) \in \R^3$ and any $z \in (0,1)$, define the ten-point $D_{4d}$ gyroelongated square bipyramid $\GSD(z) : \{0,\dots,9\} \to \Sph$ (indexing vertices $0,\dots,9$ to match Lean's \texttt{Fin 10}) by
+\begin{equation}\label{eq:gsd-def}
+  \GSD(z)_i := \begin{cases}
+    \mathrm{cyl}\!\left(\sqrt{1-z^2},\, \frac{\pi}{4} + \frac{2\pi i}{4},\, z\right), & i \in \{0,1,2,3\}, \\[4pt]
+    \mathrm{cyl}\!\left(\sqrt{1-z^2},\, \frac{2\pi(i-4)}{4},\, -z\right), & i \in \{4,5,6,7\}, \\[4pt]
+    \mathrm{cyl}(0, 0, 1) = (0, 0, 1), & i = 8, \\[4pt]
+    \mathrm{cyl}(0, 0, -1) = (0, 0, -1), & i = 9.
+  \end{cases}
+\end{equation}
+
+\begin{theorem}[Global optimality and uniqueness for $N=10$]\label{thm:main}
+There exists $z^*$ with $\frac{d}{dz}E(\GSD(z))\big|_{z=z^*} = 0$ and
+\begin{equation}\label{eq:zstar-interval}
+  \begin{aligned}
+  z^* &\in \left[\frac{211343712021993033}{500000000000000000},\; \frac{422687424043986067}{1000000000000000000}\right] \\
+      &= [0.422687424043986066,\; 0.422687424043986067]
+  \end{aligned}
+\end{equation}
+such that:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item For every configuration $x = (x_0,\dots,x_9)$ of ten distinct points on $\Sph$,
+  \[
+    E(\GSD(z^*)) \;\le\; E(x).
+  \]
+  \item Equality $E(x) = E(\GSD(z^*))$ holds if and only if there exist a linear isometry $g \in O(3)$ and a permutation $\sigma \in S_{10}$ such that $x_i = g(\GSD(z^*)_{\sigma(i)})$ for all $i \in \{0,\dots,9\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Exact scope of the formalization]\label{rem:formal-scope}
+In the fixed challenge specification \texttt{ComparatorChallenges/ThomsonN10.lean} (Listing~\ref{lst:lean-stmt}), \texttt{thomson\_ten} asserts $\exists\,z \in (0,1)$ minimizing $E$, while \texttt{thomson\_ten\_unique} places $\exists\,z \in (0,1)$ inside $\forall\,x$. In our Lean proof both theorems share the same witness $z^*$ from \texttt{LocalMinL6.exists\_z\_star} lying in~\eqref{eq:zstar-interval} with $\mathrm{critGap}(z^*) = 0$, and \texttt{Solution.lean} additionally exports the strengthened joint theorem \texttt{ThomsonN10.thomson\_ten\_main} (lines 411--463) with $\exists\,z^* \in [z^*_{\mathrm{lo}}, z^*_{\mathrm{hi}}]$ on the outside proving $\mathrm{critGap}(z^*) = 0$ and both parts~(i)--(ii) (including $\iff$) of Theorem~\ref{thm:main}. Here $\mathrm{critGap}(z)$ in~\eqref{eq:crit-gap} is the closed-form algebraic formula for $\frac{1}{8}\frac{d}{dz}E(\GSD(z))$; inside Lean we define and certify $\mathrm{critGap}(z^*) = 0$ directly (without formal calculus differentiation of $E(\GSD(z))$), which directly yields the exact equilibrium equations~\eqref{eq:critical}. Inside Lean we prove the rational upper bound $E(\GSD(z^*)) \le \Egsdhi$ in~\eqref{eq:E-gsd-hi}; the $45$-digit numerical value of $E(\GSD(z^*))$ comes from the independent Stage~A check in Section~\ref{subsec:stage-a}.
+\end{remark}
+
+\subsection{Formal verification summary}\label{subsec:formal-summary}
+Theorem~\ref{thm:main} (both via the fixed challenge theorems and verbatim via \texttt{thomson\_ten\_main}) is formally verified in Lean~4~\cite{deMouraUllrich2021} against Mathlib~\cite{Mathlib2020} (pinned toolchain \texttt{leanprover/lean4:v4.34.1}, Mathlib commit \texttt{d13f23b7}) in \texttt{formal/lean/ThomsonN10/Solution.lean} ($465$ lines).
+The entire project dependency cone consists of $35$ modules ($12{,}088$ lines, $1.69\,\mathrm{MB}$): $33$ modules under \texttt{ThomsonN10/StageB/} (including the Mathlib-free integer kernel core \texttt{PolyKronCore.lean}), \texttt{ThomsonN10/M0M1.lean}, and \texttt{ThomsonN10/Solution.lean}.
+All four fixed challenge theorems---the warm-up bounds \texttt{thomson\_ten\_M0} ($E \ge 45/2$) and \texttt{thomson\_ten\_M1} ($E \ge 517/16$, proved via an explicit degree-$3$ Legendre polynomial minorant achieving $162/5 = 32.4$) together with \texttt{thomson\_ten} and \texttt{thomson\_ten\_unique}---plus \texttt{thomson\_ten\_main} are proved with zero \texttt{sorry}s, zero \texttt{native\_decide}, exact verbatim statement matching against \texttt{ComparatorChallenges/ThomsonN10.lean}, and dependence solely on Lean's three standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+Every certificate check runs inside the Lean~4 kernel via \texttt{decide +kernel} ($52$ sites across the cone); \texttt{Solution.lean} itself contains zero \texttt{set\_option} directives.
+
+\section{Formal Statement and Geometry of the Gyroelongated Square Bipyramid}\label{sec:statement}
+
+\subsection{Lean~4 challenge specification}\label{subsec:lean-stmt}
+The frozen specification file \texttt{ComparatorChallenges/\allowbreak ThomsonN10.lean} defines \texttt{R3}, \texttt{SphereConfig 10}, \texttt{coulombEnergy}, \texttt{cyl}, and \texttt{gyroSqDip}, proves admissibility (\texttt{gyroSqDip\_mem}), and states the four challenge theorems.
+Listing~\ref{lst:lean-stmt} displays the core definitions and the two main theorem statements from \texttt{ThomsonN10/\allowbreak Solution.lean} (lines 58--80, 343--345, and 369--372), transliterated to pure ASCII, with proofs omitted.
+
+\begin{lstlisting}[float=htbp,caption={Formal definitions and main theorems in \texttt{ThomsonN10/Solution.lean} (ASCII transliteration representing Lean's $\R$, $\N$, $\sum$, $!_2\lbrack\dots\rbrack$, and $\mathord{\simeq_{\mathrm{li}}}\lbrack\R\rbrack$ by \texttt{R}, \texttt{Nat}, \texttt{sum}, \texttt{!2\lbrack...\rbrack}, and \texttt{equiv\_li\lbrack R\rbrack}; matched verbatim against \texttt{ComparatorChallenges/\allowbreak ThomsonN10.lean}).},label={lst:lean-stmt}]
+abbrev R3 := EuclideanSpace R (Fin 3)
+
+def SphereConfig (n : Nat) : Set (Fin n -> R3) :=
+  {x | (forall i, ||x i|| = 1) /\ Function.Injective x}
+
+noncomputable def coulombEnergy {n : Nat} (x : Fin n -> R3) : R :=
+  sum i : Fin n, sum j in Finset.Ioi i, ||x i - x j||^(-1)
+
+noncomputable def cyl (rho theta h : R) : R3 :=
+  !2[rho * cos theta, rho * sin theta, h]
+
+noncomputable def gyroSqDip (z : R) : Fin 10 -> R3 := fun i =>
+  if (i : Nat) < 4 then cyl (sqrt (1 - z ^ 2)) (pi / 4 + 2 * pi * (i : Nat) / 4) z
+  else if (i : Nat) < 8 then cyl (sqrt (1 - z ^ 2)) (2 * pi * ((i : Nat) - 4) / 4) (-z)
+  else if (i : Nat) = 8 then cyl 0 0 1
+  else cyl 0 0 (-1)
+
+theorem thomson_ten :
+    exists z in Set.Ioo (0 : R) 1,
+      forall x in SphereConfig 10,
+        coulombEnergy (gyroSqDip z) <= coulombEnergy x
+
+theorem thomson_ten_unique :
+    forall x in SphereConfig 10,
+      (forall y in SphereConfig 10, coulombEnergy x <= coulombEnergy y) ->
+        exists (g : R3 equiv_li[R] R3) (sigma : Equiv.Perm (Fin 10))
+               (z : R) (hz : z in Set.Ioo (0 : R) 1),
+          forall i, x i = g (gyroSqDip z (sigma i))
+\end{lstlisting}
+
+Note that:
+(i) \emph{Injectivity} is mandatory because $0^{-1} = 0$ in Lean;
+(ii) \emph{Uniqueness} is modulo $O(3) \times S_{10}$ (and $\GSD(z)$ is achiral: reflecting across the $xz$-plane fixes $4,6,8,9$, swaps $5 \leftrightarrow 7$, and swaps $0 \leftrightarrow 3$, $1 \leftrightarrow 2$);
+(iii) \texttt{Solution.lean} also proves \texttt{thomson\_ten\_M0} ($E \ge 45/2 = 22.5$) and \texttt{thomson\_ten\_M1} ($E \ge 517/16 = 32.3125$) via \texttt{ThomsonN10.M0M1}, where $f_{\mathrm{M1}}(t) = \frac{4}{5} + \frac{23}{50}P_1(t) + \frac{1}{5}P_2(t) + \frac{3}{50}P_3(t) \le \varphi(t)$ gives $E(x) \ge \frac{1}{2}(100 \cdot \frac{4}{5} - 10 \cdot \frac{76}{50}) = \frac{162}{5} = 32.4 > \frac{517}{16}$ using sums of $3, 9, 27$ Cartesian tensor squares (realizing the rank-$3, 5, 7$ spherical-harmonic kernels $P_1, P_2, P_3$).
+
+\subsection{Inner-product spectrum and stationarity of \texorpdfstring{$\GSD(z)$}{X\_GSD(z)}}\label{subsec:gsd-geom}
+Write $\rho(z) := \sqrt{1 - z^2}$ for $z \in (0,1)$.
+Direct evaluation of~\eqref{eq:gsd-def} (\texttt{LocalMinL6.cyl\_gyroSqDip\_eq\_gsdPt} and \texttt{gsdPt\_inner}) shows that the $\binom{10}{2} = 45$ pairwise inner products of $\GSD(z)$ partition into exactly seven curves $\nu_0(z),\dots,\nu_6(z)$, catalogued in Table~\ref{tab:gsd-spectrum} and depicted in Figure~\ref{fig:gsd}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figures/fig_gsd.pdf}
+  \caption{Left: the $D_{4d}$ gyroelongated square bipyramid $\GSD(z^*)$ on $\Sph$, showing the north and south poles ($8,9$), upper square ($0,1,2,3$), lower square ($4,5,6,7$), and the three shortest edge classes ($\nu_6$ red, $\nu_5$ teal, $\nu_4$ blue). Right: the inner-product spectrum across all $45$ pairs, illustrating the wide gap between the antipodal level $\nu_0 = -1$ and the six interior levels above the antipodal-forcing threshold $t = -4/5$.}
+  \label{fig:gsd}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{The seven pairwise inner-product curves $\nu_k(z)$ of $\GSD(z)$, their multiplicities $m_k$ (summing to $45$), and numerical values together with chordal distances $d_k(z^*) = \sqrt{2 - 2\nu_k(z^*)}$ at $z^* \approx 0.42268742404398606617$.}
+  \label{tab:gsd-spectrum}
+  \small
+  \renewcommand{\arraystretch}{1.18}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}clccrr@{}}
+    \toprule
+    Index $k$ & Pair class & Mult.\ $m_k$ & Closed form $\nu_k(z)$ & $\nu_k(z^*)$ & Distance $d_k(z^*)$ \\
+    \midrule
+    $0$ & Pole--pole        & $1$ & $-1$ & $-1.0000000000$ & $2.0000000000$ \\
+    $1$ & Cross-ring far    & $8$ & $-\frac{\sqrt{2}}{2}(1-z^2) - z^2$ & $-0.7594364481$ & $1.8758659057$ \\
+    $2$ & Square diagonal   & $4$ & $2z^2 - 1$ & $-0.6426706831$ & $1.8125510658$ \\
+    $3$ & Pole--ring far    & $8$ & $-z$ & $-0.4226874240$ & $1.6868238936$ \\
+    $4$ & Square side       & $8$ & $z^2$ & $0.1786646584$ & $1.2816671499$ \\
+    $5$ & Cross-ring near   & $8$ & $\frac{\sqrt{2}}{2}(1-z^2) - z^2$ & $0.4021071312$ & $1.0935198844$ \\
+    $6$ & Pole--ring near   & $8$ & $z$ & $0.4226874240$ & $1.0745348537$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Summing $\varphi(\nu_k(z)) = (2 - 2\nu_k(z))^{-1/2}$ with multiplicities $m_k$ produces the closed-form energy (\texttt{LocalMinL6.coulombEnergy10\_gsdPt}, line~173):
+\begin{multline}\label{eq:E-family}
+  E(\GSD(z)) \;=\; \frac{1}{2} + \frac{2 + 4\sqrt{2}}{\rho} + \frac{8}{\sqrt{2 + 2z^2 + \sqrt{2}\,\rho^2}} \\
+  + \frac{8}{\sqrt{2 + 2z^2 - \sqrt{2}\,\rho^2}} + \frac{8}{\sqrt{2 + 2z}} + \frac{8}{\sqrt{2 - 2z}},
+  \qquad \rho = \sqrt{1-z^2}.
+\end{multline}
+Differentiating~\eqref{eq:E-family} and dividing by $8$ gives the stationary gap $\mathrm{critGap}(z) := \frac{1}{8}\frac{d}{dz}E(\GSD(z))$ (\texttt{LocalMinL6.critGap}, line~216):
+\begin{multline}\label{eq:crit-gap}
+  \mathrm{critGap}(z)
+  \;=\; \frac{2z}{(\sqrt{2}\,\rho)^3} + \frac{2z}{(2\rho)^3}
+  - \frac{(2+\sqrt{2})z}{\bigl(\sqrt{2 + 2z^2 - \sqrt{2}\,\rho^2}\bigr)^3} \\
+  - \frac{(2-\sqrt{2})z}{\bigl(\sqrt{2 + 2z^2 + \sqrt{2}\,\rho^2}\bigr)^3}
+  + \frac{1}{(\sqrt{2 - 2z})^3} - \frac{1}{(\sqrt{2 + 2z})^3}.
+\end{multline}
+On the $10^{-18}$-wide rational interval $[z^*_{\mathrm{lo}}, z^*_{\mathrm{hi}}]$ of~\eqref{eq:zstar-interval}, $22$-digit rational square-root envelopes (\texttt{LocalMinL6Data.critLo\_neg\_ok}, \texttt{critHi\_pos\_ok}) certify $\mathrm{critGap}(z^*_{\mathrm{lo}}) < 0 < \mathrm{critGap}(z^*_{\mathrm{hi}})$.
+By the Intermediate Value Theorem (\texttt{LocalMinL6.exists\_z\_star}, line~425), there exists $z^* \in [z^*_{\mathrm{lo}}, z^*_{\mathrm{hi}}] \subset (0,1)$ with $\mathrm{critGap}(z^*) = 0$, and the envelope \texttt{E\_hi\_env\_ok} certifies the rational upper bound
+\begin{equation}\label{eq:E-gsd-hi}
+  E(\GSD(z^*)) \;\le\; \Egsdhi := \frac{327169494601475882}{10^{16}} \;=\; 32.7169494601475882.
+\end{equation}
+Our $50$-digit Stage~A check gives
+\[
+  E(\GSD(z^*)) \;\in\; [32.71694946014758814049715,\; 32.71694946014758816861697],
+\]
+and $50$-digit root-finding of $\mathrm{critGap}(z^*) = 0$ gives
+\[
+  E(\GSD(z^*)) \;\approx\; 32.7169494601475881545570575196999400297053415,
+\]
+so $\Egsdhi - E(\GSD(z^*)) \approx 4.544 \times 10^{-17}$.
+
+\section{Overview of the Proof Architecture}\label{sec:overview}
+
+Let $x \in \mathrm{SphereConfig}\;10$ be any ten-point unit-sphere configuration.
+If $E(x) > \Egsdhi$, then $E(\GSD(z^*)) \le \Egsdhi < E(x)$ holds immediately by~\eqref{eq:E-gsd-hi}, and $x$ cannot minimize $E$.
+Assume henceforth that $E(x) \le \Egsdhi$.
+Unlike $N = 7$ and $N = 9$, there is \emph{no} case split on $\min_{i<j}\ip{x_i}{x_j}$ for the global energy bound: both untyped $S_3$ certificates operate in tandem on the same low-energy configuration $x$ (Figure~\ref{fig:overview}):
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig_overview.pdf}
+  \caption{End-to-end architecture of the Thomson $N=10$ proof ($P := \GSD(z^*)$, $w := x \circ \sigma$, $y := g_1(w)$, $g \in O(3)$). Every stage corresponds to kernel-checked Lean~4 theorems in \texttt{ThomsonN10/StageB/}, assembled in \texttt{ThomsonN10/Solution.lean}.}
+  \label{fig:overview}
+\end{figure}
+
+\begin{enumerate}[leftmargin=2.2em]
+  \item \textbf{Antipodal forcing (Section~\ref{sec:antiforcing}):} A small untyped $S_3$-invariant degree-$10$ three-point SDP certificate ($M = K = 6$, scale $2^{72}$) on $[-4/5, 1]$ certifies that every configuration with all $t_{ij} \ge -4/5$ satisfies $E(x) \ge 32.725975\ldots > \Egsdhi + 9.026 \times 10^{-3}$. By contraposition (\texttt{AntiForcingCert.exists\_near\_antipodal}), $x$ contains at least one pair $(i_0, j_0)$ with $t_{i_0 j_0} < -4/5$.
+  \item \textbf{Global sharp $S_3$ certificate \& Bernstein tube forcing (Section~\ref{sec:cap}):} A \emph{single global} untyped $S_3$-invariant degree-$18$ three-point SDP certificate ($M = K = 10$, scale $2^{160}$) on all of $[-1,1]$ produces a minorant $H(t) \le (1 + R_2)\varphi(t)$ and lower bound $\sum_{i<j} H(t_{ij}) \ge e_{\mathrm{cap}} - 45 R_1$ within $1.834 \times 10^{-18}$ of $E(\GSD(z^*))$, giving per-pair deficit budget $2\Delta_{\mathrm{cap}} - R_2 \le 9.4546 \times 10^{-17} < \varepsilon_y = 5 \times 10^{-16}$. A $7$-piece degree-$37$ Bernstein certificate on $y = \sqrt{(1-t)/2} \in [0,1]$ forces every pair $t_{ij}$ either into Tube~$0$ ($[-1, -1 + 10^{-7}]$) or within $1/20000 = 5\times 10^{-5}$ of one of $\nu_1(z^*),\dots,\nu_6(z^*)$ (\texttt{CapCert.cap\_tube\_forcing}).
+  \item \textbf{Zero-DFS rigidity \& explicit Gram--Schmidt alignment (Section~\ref{sec:rigidity}):} Since Tubes~$1$--$6$ lie strictly above $-4/5$, the forced pair $t_{i_0 j_0} < -4/5$ lies in Tube~$0$. Five kernel-checked scale-$10^8$ interval $\det_3/\det_4$ lemmas directly determine a permutation $\sigma \in S_{10}$ matching every pair color to \texttt{nodeOf10} with zero backtracking (\texttt{RigidityL45.l4\_combinatorial\_rigidity}). Explicit Gram--Schmidt orthogonalization on $(x_{\sigma(8)}, x_{\sigma(4)}, x_{\sigma(5)})$ yields $g_1 \in O(3)$ with $\sum_{i=0}^9 \norm{g_1(x_{\sigma(i)}) - \GSD(z^*)_i}^2 \le (1/500)^2$ (\texttt{RigidityL45.l5\_gram\_schmidt\_alignment}, where \texttt{l5\_frobSq.hi} reduces definitionally to $67$, i.e., $67/10^8$, and \texttt{RigidityL45Data.l5\_gs\_ok} certifies $\le 400 = (1/500)^2 \cdot 10^8$).
+  \item \textbf{Strict local minimality \& uniqueness (Section~\ref{sec:local}):} On the $1/500$ Frobenius ball, compact $O(3)$ rotational gauge fixing, exact equilibrium criticality at $z^*$ ($\mathrm{critGap}(z^*) = 0$), an algebraic Bregman--Young quadratic bound, and a $30\times 30$ integer-Cholesky penalized Hessian bound ($\mu \ge 991/100000$) yield internally inside \texttt{LocalMinL6.local\_min\_ball} the coercivity inequality
+  \[
+    E(y) - E(\GSD(z^*)) \;\ge\; \frac{1}{200}\sum_{i=0}^9 \norm{g(y_i) - \GSD(z^*)_i}^2
+  \]
+  (whose exported conclusion asserts $E(\GSD(z^*)) \le E(y)$ and equality rigidity up to $O(3)$), completing the proof of global optimality and $O(3)\times S_{10}$ uniqueness.
+\end{enumerate}
+
+\section{Three-Point Positivity on \texorpdfstring{$\Sph$}{S\textasciicircum 2} and the \texorpdfstring{$N=10$}{N=10} Equivariant SDP Hierarchy}\label{sec:threepoint}
+
+Both SDP certificates rest on the spherical three-point positive semidefiniteness theorem of Bachoc--Vallentin~\cite{BachocVallentin2008} and Cohn--Woo~\cite{CohnWoo2012}, combined with the pure-rational $S_3$-isotypic reduction introduced in~\cite{Li2026N9}.
+
+\subsection{Spherical three-point kernels and \texorpdfstring{$10$}{10}-point assembly}\label{subsec:kernels}
+Define polynomials $Q_k(u,v,t)$ recursively (\texttt{StageB.Q3} in \texttt{ThreePoint.lean}, line~141) by
+\begin{equation}\label{eq:Q3-rec}
+  Q_0(u,v,t) = 1, \qquad Q_1(u,v,t) = t - uv, \qquad Q_{k+2} = 2(t-uv)Q_{k+1} - (1-u^2)(1-v^2)Q_k.
+\end{equation}
+Each PSD harmonic block $F_k \succeq 0$ of order $k$ and size $m$ is stored directly in exact integer Cholesky form $F_k = \sum_r c_{k,r} c_{k,r}^\top$ ($c_{k,r} \in \Z^m$), defining the scalar kernel
+\[
+  \mathrm{harmBlkEv}_k(u,v,t) \;=\; Q_k(u,v,t) \sum_r p_{k,r}(u)\,p_{k,r}(v), \qquad p_{k,r}(u) := \sum_{a=0}^{m-1} (c_{k,r})_a u^a.
+\]
+Note that $\mathrm{harmBlkEv}_k(u,v,t) = \mathrm{harmBlkEv}_k(v,u,t)$ identically (\texttt{PolyKron.harmListEv\_symm}).
+
+\begin{lemma}[Three-point positivity on $\Sph$, \texttt{PolyKron.sum\_harmListEv\_nonneg}]\label{lem:3pt-pos}
+Let $x_0,\dots,x_9 \in \Sph$ have Gram entries $t_{ij} = \ip{x_i}{x_j}$ and let $h(u,v,t) = \sum_{k=0}^{K-1} \mathrm{harmBlkEv}_k(u,v,t)$. Then
+\[
+  \sum_{i=0}^9 \sum_{j=0}^9 \sum_{l=0}^9 h(t_{ij}, t_{il}, t_{jl}) \;\ge\; 0.
+\]
+\end{lemma}
+
+\begin{proof}
+For each root $i$, decompose $x_j = u_j x_i + w_j$ with $w_j \perp x_i$ and identify $x_i^\perp \cong \C$ via $w_j \mapsto z_j \in \C$, so $|z_j|^2 = 1 - u_j^2$ and $t_{jl} - u_j u_l = \operatorname{Re}(z_j \bar{z}_l)$. Induction on $k$ yields $Q_k(u_j,u_l,t_{jl}) = \operatorname{Re}(z_j^k \overline{z_l^k})$, so each Cholesky column contributes $\bigl(\sum_j p_{k,r}(u_j)\operatorname{Re}(z_j^k)\bigr)^2 + \bigl(\sum_j p_{k,r}(u_j)\operatorname{Im}(z_j^k)\bigr)^2 \ge 0$.
+\end{proof}
+
+For any $10$-point configuration, let $s(u,v,t) = \frac{1}{S_2}\sum_{k=0}^{K-1}\mathrm{harmBlkEv}_k(u,v,t)$, write $\mathrm{sym}_3(s)(u,v,t) := \frac{1}{6}\sum_{\pi \in S_3} s(\pi(u,v,t)) = \frac{1}{3}\bigl(s(u,v,t) + s(u,t,v) + s(v,t,u)\bigr)$ (by symmetry in the first two variables), and set $g(u) := s(1,u,u) + s(u,1,u) + s(u,u,1)$.
+Given a polynomial $H(t)$ and scalar $e$, define the symmetric triple slack
+\begin{equation}\label{eq:slack-10}
+  \mathrm{slack}(u,v,t) \;:=\; \frac{H(u)+H(v)+H(t)}{3} - \frac{e}{45} - 8\,\mathrm{sym}_3(s)(u,v,t) - \frac{g(u)+g(v)+g(t)}{3} - \frac{s(1,1,1)}{9}.
+\end{equation}
+Summing~\eqref{eq:slack-10} over all $\binom{10}{3} = 120$ unordered triples $\{i,j,l\}$ (each pair appears in $8$ triples) and separating the $10$ diagonal terms $(i,i,i)$, the $3 \cdot 90$ two-index terms, and the $6 \cdot 120$ three-distinct-index terms in $\sum_{i,j,l} s(t_{ij},t_{il},t_{jl})$ yields the exact $N = 10$ symmetric assembly identity (\texttt{StageB.cap\_assembly\_10} in \texttt{ThreePoint.lean}, line~336):
+\begin{equation}\label{eq:cap-id-10}
+  \sum_{i < j} H(t_{ij}) - e
+  \;=\; \frac{3}{8}\sum_{i < j < l} \mathrm{slack}(t_{ij}, t_{il}, t_{jl}) + \frac{1}{2}\sum_{i,j,l=0}^9 s(t_{ij}, t_{il}, t_{jl}).
+\end{equation}
+Notice that clearing denominators in~\eqref{eq:slack-10} requires multiplying by $180 S_2$:
+\begin{multline}\label{eq:slack-180}
+  180 S_2\,\mathrm{slack}(u,v,t) \;=\; 60\bigl(H_{\mathrm{int}}(u) + H_{\mathrm{int}}(v) + H_{\mathrm{int}}(t)\bigr) - 4 e_{\mathrm{int}} - 20 s_{\mathrm{int}}(1,1,1) \\
+  - 60\bigl(g_{\mathrm{int}}(u) + g_{\mathrm{int}}(v) + g_{\mathrm{int}}(t)\bigr) - 480\bigl(s_{\mathrm{int}}(u,v,t) + s_{\mathrm{int}}(u,t,v) + s_{\mathrm{int}}(v,t,u)\bigr).
+\end{multline}
+
+\subsection{\texorpdfstring{$S_3$}{S3}-isotypic SOS decomposition and numerical SDP sweep}\label{subsec:sdp-sweep}
+Every triple of unit vectors satisfies $u,v,t \in [-1,1]$ and $\det G(u,v,t) := 1 + 2uvt - u^2 - v^2 - t^2 \ge 0$ (\texttt{StageB.detG\_nonneg\_of\_unit} in \texttt{ThreePoint.lean}, line~86).
+To certify $\mathrm{slack}(u,v,t) \ge 0$ on $\{(u,v,t) \in [a_0, 1]^3 : \det G(u,v,t) \ge 0\}$, we decompose the degree-$\le d$ monomial space $V_d = V_d^{\mathrm{triv}} \oplus V_d^{\mathrm{sign}} \oplus V_d^{\mathrm{std}}$ under $S_3$ exactly as in~\cite{Li2026N9}:
+plain integer Cholesky sums of squares on $V_d^{\mathrm{triv}}$ and $V_d^{\mathrm{sign}}$, pure-integer $\mathrm{std}$-irrep forms $\sum_c \bigl((c^\top e_1)^2 + 3(c^\top e_2)^2\bigr)$ (no $\sqrt{3}$ needed) on $V_d^{\mathrm{std}}$ for the multipliers $1$ and $\det G$, plus $S_2$-split ($\mathrm{even} \oplus \mathrm{odd}$) blocks for the lower cut $(u - a_0)$ and upper cut $(1 - u)$ summed over the $3$ coset permutations $(u,v,t), (v,u,t), (t,u,v)$ placing each variable in the distinguished first slot.
+Thus \emph{every} untyped $S_3$ certificate has exactly $10$ SOS blocks ($4$ plain $S_3$, $2$ standard-irrep, $2$ lower-cut, $2$ upper-cut), $K$ harmonic blocks, and $4$ Markov--Luk\'acs $1\text{D}$ minorant blocks, for $K + 14$ blocks total.
+
+Table~\ref{tab:sdp-sweep} compares the exact rational certificates we computed in SDPA-GMP across both untyped $S_3$ and $(2,8)$-typed formulations.
+Two findings stand out:
+(i) At $(M,K) = (7,7)$, the $(2,8)$-typed hierarchy (requiring $58$ blocks per certificate and a separate slab + cap split at $-99/100$) already closes $[-1, -19/20]$ with $2.11 \times 10^{-20}$ gap, while untyped $S_3$ at $(8,8)$ excludes $[-19/20, 1]$ by $> 4.97 \times 10^{-5}$.
+(ii) Pushing the untyped $S_3$ hierarchy to $(M,K) = (10,10)$ on the \emph{full} interval $[-1,1]$ requires only $24$ blocks yet closes the gap to $8.59 \times 10^{-19}$ globally, making all $(2,8)$-typed certificates unnecessary and cutting the formalization effort roughly in half.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Exact rational SDP certificates solved in SDPA-GMP for Thomson $N = 10$ (all verified out of process by exact rational $LDL^\top$; bounds and positive margins are rounded conservatively downward, negative gaps conservatively away from zero). Our formal proof uses only the two boldface untyped $S_3$ certificates.}
+  \label{tab:sdp-sweep}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.16}
+  \setlength{\tabcolsep}{2.2pt}
+  \begin{tabular}{@{}llccccr@{}}
+    \toprule
+    Certificate & Type & Domain & $(M,K)$ & Blks & Exact bound & Margin vs.\ $E^*$ \\
+    \midrule
+    \textbf{\texttt{symcap-m4o5\_M6K6}} & \textbf{Untyped $S_3$} & $\mathbf{[-4/5, 1]}$ & $\mathbf{(6,6)}$ & $\mathbf{20}$ & $\mathbf{32.7266053930}$ & $\mathbf{+9.65 \times 10^{-3}}$ \\
+    \textbf{\texttt{symcap-m1\_M10K10}} & \textbf{Untyped $S_3$} & $\mathbf{[-1, 1]}$ & $\mathbf{(10,10)}$ & $\mathbf{24}$ & $\mathbf{32.7169494601}$ & $\mathbf{-8.59 \times 10^{-19}}$ \\
+    \midrule
+    \texttt{symcap-m19o20\_M8K8} & Untyped $S_3$ & $[-19/20, 1]$ & $(8,8)$ & $22$ & $32.7169992280$ & $+4.97 \times 10^{-5}$ \\
+    \texttt{typed28-slab-m99o100\_m19o20\_M7K7} & $(2,8)$-typed & $[-0.99,-0.95]$ & $(7,7)$ & $58$ & $32.7176644369$ & $+7.14 \times 10^{-4}$ \\
+    \texttt{typed28-cap-m1\_m99o100\_M7K7} & $(2,8)$-typed & $[-1,-0.99]$ & $(7,7)$ & $58$ & $32.7169494601$ & $-2.11 \times 10^{-20}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Antipodal-Forcing Certificate on \texorpdfstring{$[-4/5, 1]$}{[-4/5, 1]}}\label{sec:antiforcing}
+
+Let $x \in \mathrm{SphereConfig}\;10$ satisfy $E(x) \le \Egsdhi$.
+To prove that $x$ must contain a near-antipodal pair with $\ip{x_i}{x_j} < -4/5$, we assume for contradiction that $t_{ij} \ge -4/5$ for all $i \ne j$.
+
+The Lean module \texttt{AntiForcingData.lean} encodes the integer Cholesky form of \texttt{n10-\allowbreak symcap-\allowbreak m4o5\_M6K6.json} at scale $S_2 = 2^{72}$:
+\begin{itemize}[leftmargin=2em]
+  \item a degree-$10$ integer polynomial $H_{\mathrm{int}}$ and threshold $e_{\mathrm{int}}$ with $e_{\mathrm{int}}/S_2 = 32.726605393011686\ldots$;
+  \item $6$ harmonic Cholesky blocks ($k = 0,\dots,5$, sizes $6,5,4,3,2,1$);
+  \item $10$ $S_3$-isotypic SOS Cholesky blocks ($4$ plain $S_3$, $2$ standard-irrep, $2$ lower-cut multiplier $5u + 4$, $2$ upper-cut multiplier $1 - u$) and a $286$-term sparse integer residual $\mathrm{res}_{\mathrm{slack}}$ satisfying~\eqref{eq:slack-180} verbatim, verified in one shot by $3\text{D}$ Kronecker substitution ($D = 12$, $w = 93$; \texttt{AntiForcingData.kron\_ok}), with $R_1 := \ell^1(\mathrm{res}_{\mathrm{slack}})/(180 S_2) \le 2.294 \times 10^{-9}$;
+  \item $4$ Markov--Luk\'acs $1\text{D}$ Cholesky blocks $\sigma_0,\dots,\sigma_3$ on $y = \sqrt{(1-t)/2} \in (0, \sqrt{9/10}]$ certifying (\texttt{AntiForcingData.minor\_ok})
+  \begin{multline*}
+    10\bigl(S_2 - 2y\,H_{\mathrm{int}}(1-2y^2)\bigr) + \mathrm{res}_y(y) \\
+    =\; 10\sigma_0(y) + 10y\sigma_1(y) + (9 - 10y^2)\sigma_2(y) + y(9 - 10y^2)\sigma_3(y) \;\ge\; 0,
+  \end{multline*}
+  giving $H(t) \le (1 + R_2)\varphi(t)$ on $[-4/5, 1)$ with $R_2 := \ell^1(\mathrm{res}_y)/(10 S_2) \le 1.923 \times 10^{-5}$.
+\end{itemize}
+By Lemma~\ref{lem:3pt-pos}, \eqref{eq:cap-id-10}, and the exact integer inequality \texttt{AntiForcingData.bound\_ok}, any configuration with all $t_{ij} \ge -4/5$ satisfies
+\[
+  E(x) \;\ge\; \frac{e_{\mathrm{int}}/S_2 - 45 R_1}{1 + R_2}
+  \;=\; 32.725975978084136\ldots \;>\; \Egsdhi + 9.0265 \times 10^{-3},
+\]
+contradicting $E(x) \le \Egsdhi$.
+Thus \texttt{AntiForcingCert.exists\_near\_antipodal} (line~473) yields indices $i_0 \ne j_0$ with $\ip{x_{i_0}}{x_{j_0}} < -4/5$.
+
+\section{Global Sharp \texorpdfstring{$S_3$}{S3} Certificate on \texorpdfstring{$[-1, 1]$}{[-1, 1]} and Bernstein Tube Forcing}\label{sec:cap}
+
+We now apply our global untyped $S_3$ certificate directly to $x \in \mathrm{SphereConfig}\;10$ (since every pair automatically lies in $[-1,1)$).
+
+\subsection{The global degree-\texorpdfstring{$18$}{18} certificate (\texorpdfstring{$M = K = 10$}{M = K = 10})}\label{subsec:cap-sdp}
+The modules \texttt{CapCertHarmData.lean}, \texttt{CapCertSosData.lean}, and the $19$ slice modules \texttt{CapCertSosSlice\allowbreak\{M9..9\}.lean} encode the integer Cholesky form of \texttt{n10-\allowbreak symcap-\allowbreak m1\_M10K10.json} at scale $S_2 = 2^{160}$:
+\begin{itemize}[leftmargin=2em]
+  \item a degree-$18$ integer polynomial $H_{\mathrm{int}}$ and threshold $e_{\mathrm{int}}$ with $e_{\mathrm{cap}} := e_{\mathrm{int}}/S_2$ equal to $32.7169494601475881536985\ldots$;
+  \item $10$ harmonic Cholesky blocks ($k = 0,\dots,9$, sizes $10,9,\dots,1$);
+  \item $10$ $S_3$-isotypic SOS Cholesky blocks ($4$ plain $S_3$, $2$ standard-irrep, $2$ lower-cut multiplier $u + 1$, $2$ upper-cut multiplier $1 - u$) and a $1{,}330$-term sparse residual $\mathrm{res}_{\mathrm{slack}}$ (split into $14$ chunks) satisfying~\eqref{eq:slack-180} verbatim, verified across $19$ parallel $2\text{D}$-Kronecker slices (\texttt{CapCert.id\_slack}, line~336) with $R_1 := \ell^1(\mathrm{res}_{\mathrm{slack}})/(180 S_2) \le 1.602 \times 10^{-20}$ ($45 R_1 \le 7.209 \times 10^{-19}$);
+  \item $4$ Markov--Luk\'acs $1\text{D}$ Cholesky blocks $\sigma_0,\dots,\sigma_3$ on $y \in [0, 1]$ certifying (\texttt{CapCertHarmData.\allowbreak minor\_ok}, \texttt{CapCert.\allowbreak minorCap\_bound}, line~542)
+  \[
+    \bigl(S_2 - 2y\,H_{\mathrm{int}}(1-2y^2)\bigr) + \mathrm{res}_y(y)
+    \;=\; \sigma_0(y) + y\sigma_1(y) + (1 - y^2)\sigma_2(y) + y(1 - y^2)\sigma_3(y) \;\ge\; 0,
+  \]
+  whence $H(t) \le (1 + R_2)\varphi(t)$ on $[-1, 1)$ with $R_2 := \ell^1(\mathrm{res}_y)/S_2 \le 7.769 \times 10^{-21}$.
+\end{itemize}
+By Lemma~\ref{lem:3pt-pos} and~\eqref{eq:cap-id-10}, every $10$-point configuration satisfies
+\begin{equation}\label{eq:cap-H-lower}
+  \sum_{i < j} H(t_{ij}) \;\ge\; e_{\mathrm{cap}} - 45 R_1,
+  \qquad \frac{e_{\mathrm{cap}} - 45 R_1}{1 + R_2} \;=\; 32.71694946014758815272\ldots,
+\end{equation}
+a global lower bound certified inside Lean~4 to within $1.834 \times 10^{-18}$ of $E(\GSD(z^*))$.
+
+\subsection{Per-pair deficit forcing and the \texorpdfstring{$7$}{7}-piece Bernstein certificate}\label{subsec:bernstein}
+Since $E(x) \le \Egsdhi$ and every pair deficit $(1 + R_2)\varphi(t_{ij}) - H(t_{ij})$ is nonnegative, \eqref{eq:cap-H-lower} implies that every individual pair $i < j$ satisfies
+\begin{equation}\label{eq:per-pair-deficit}
+  (1 + R_2)\varphi(t_{ij}) - H(t_{ij}) \;\le\; \Delta_{\mathrm{cap}} := (1 + R_2)\Egsdhi - (e_{\mathrm{cap}} - 45 R_1) \;\le\; 4.7277 \times 10^{-17}.
+\end{equation}
+Multiplying~\eqref{eq:per-pair-deficit} by $2y = 1/\varphi(t_{ij}) \le 2$ (as $t_{ij} \ge -1 \implies y \in (0, 1]$) gives
+\[
+  1 - 2y\,H(1 - 2y^2) \;\le\; 2\Delta_{\mathrm{cap}} - R_2 \;\le\; 9.4546 \times 10^{-17} \;<\; \varepsilon_y := \frac{1}{2 \times 10^{15}} = 5 \times 10^{-16},
+\]
+a safety factor of $\ge 5.28\times$ verified by a single exact integer check (\texttt{CapCertSosData.eps\_gap\_ok}, line~1441).
+Hence the degree-$37$ integer polynomial
+\[
+  P_\varepsilon(y) \;:=\; K_{\mathrm{bern}} S_2 \bigl((1 - \varepsilon_y) - 2y\,H(1 - 2y^2)\bigr),
+  \qquad K_{\mathrm{bern}} = 5^{15} = 30{,}517{,}578{,}125,
+\]
+must satisfy $P_\varepsilon(y) < 0$ at $y = \sqrt{(1 - t_{ij})/2} \in (0, 1]$.
+
+To certify $P_\varepsilon(y) \ge 0$ everywhere outside seven narrow windows around the $y$-nodes of $\GSD(z^*)$, \texttt{CapCertBernData.lean} stores seven explicit degree-$37$ Bernstein certificates \texttt{bp0}--\texttt{bp6} on rational subintervals $[a_\ell, b_\ell] = [u_{1,\ell}/u_{2,\ell},\, w_{1,\ell}/w_{2,\ell}] \subset [0,1]$ (Table~\ref{tab:bernstein}).
+Each piece satisfies
+\[
+  \Lambda_\ell\,P_\varepsilon(y) \;=\; \sum_{j=0}^{37} \beta_{\ell,j}\,(u_{2,\ell} y - u_{1,\ell})^j\,(w_{1,\ell} - w_{2,\ell} y)^{37-j}
+  \qquad (\beta_{\ell,j} \in \N,\;\Lambda_\ell > 0),
+\]
+proving $P_\varepsilon(y) \ge 0$ on $[a_\ell, b_\ell]$ via \texttt{PolyKron.BPiece.nonneg} (line~137).
+Figure~\ref{fig:minorant} plots the exact Lean minorant $H(t)$ and the seven sharp troughs of $(1+R_2)\varphi(t) - H(t)$, including the boundary trough at $t = -1$ ($y = 1$).
+Because $P_\varepsilon(y) < 0$, every pair $t_{ij}$ must fall into one of the seven complementary tubes:
+\begin{itemize}[leftmargin=2em]
+  \item Tube~$0$: $y \in [49999999/50000000,\, 1]$, so $t_{ij} \in [-1,\, -1 + 10^{-7}]$ (in fact $\le -0.99999992$);
+  \item Tubes~$1$--$6$: $|t_{ij} - \nu_k(z)| \le 1/20000 = 5\times 10^{-5}$ for every $z \in [z^*_{\mathrm{lo}}, z^*_{\mathrm{hi}}]$.
+\end{itemize}
+This establishes \texttt{CapCert.cap\_tube\_forcing} (line~695).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig_minorant.pdf}
+  \caption{Evaluated directly from the exact integer coefficients \texttt{H\_int} in \texttt{CapCertHarmData.lean} ($S_2 = 2^{160}$). Left: $\varphi(t)$ vs.\ the global degree-$18$ $S_3$-invariant minorant $H(t)$ on $[-1, 1)$, marking all seven inner-product levels of $\GSD(z^*)$. Right: log-scale gap $(1+R_2)\varphi(t) - H(t)$ displaying seven sharp zero-gap troughs cleanly descending below both the $P_\varepsilon(y)=0$ locus $(\varepsilon_y + R_2)\varphi(t)$ and the per-pair budget $\Delta_{\mathrm{cap}} \le 4.73 \times 10^{-17}$.}
+  \label{fig:minorant}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{The seven degree-$37$ Bernstein exclusion intervals \texttt{bp0}--\texttt{bp6} in $y = \sqrt{(1-t)/2}$ and the seven complementary tubes in $t = 1 - 2y^2$ (decimal endpoints rounded outward). Tube~$0$ lies within $10^{-7}$ of $-1$; Tubes~$1$--$6$ lie strictly within $5\times 10^{-5}$ of $\nu_k(z^*)$.}
+  \label{tab:bernstein}
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}cccc@{}}
+    \toprule
+    Piece & Excluded $y \in [a_\ell, b_\ell]$ & Next tube & Tube in $t = 1 - 2y^2$ \\
+    \midrule
+    \texttt{bp0} & $[0,\, 2149/4000]$              & Tube $6$ ($\nu_6$) & $[0.42263891,\, 0.42272488]$ \\
+    \texttt{bp1} & $[53729/100000,\, 27337/50000]$ & Tube $5$ ($\nu_5$) & $[0.40206326,\, 0.40215075]$ \\
+    \texttt{bp2} & $[27339/50000,\, 32041/50000]$  & Tube $4$ ($\nu_4$) & $[0.17862255,\, 0.17869946]$ \\
+    \texttt{bp3} & $[12817/20000,\, 4217/5000]$    & Tube $3$ ($\nu_3$) & $[-0.42271460,\, -0.42264712]$ \\
+    \texttt{bp4} & $[42171/50000,\, 90627/100000]$ & Tube $2$ ($\nu_2$) & $[-0.64268688,\, -0.64265062]$ \\
+    \texttt{bp5} & $[22657/25000,\, 2931/3125]$    & Tube $1$ ($\nu_1$) & $[-0.75946289,\, -0.75938785]$ \\
+    \texttt{bp6} & $[46897/50000,\, 49999999/50000000]$ & Tube $0$ ($\nu_0$) & $[-1.00000000,\, -0.99999992]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Zero-DFS Combinatorial Rigidity and Explicit Gram--Schmidt Alignment}\label{sec:rigidity}
+
+\subsection{Scale-\texorpdfstring{$10^8$}{10\textasciicircum 8} interval arithmetic and zero-DFS combinatorial rigidity}\label{subsec:l4}
+Let \texttt{tubeIv k} ($0 \le k \le 6$) denote the exact scale-$10^8$ integer intervals in \texttt{RigidityL45Data.lean} enclosing Tube~$0$ ($[-1, -1 + 10^{-7}]$) and Tubes~$1$--$6$ ($[\nu_k - 5\times 10^{-5},\, \nu_k + 5\times 10^{-5}]$ on $[z^*_{\mathrm{lo}}, z^*_{\mathrm{hi}}]$), verified by \texttt{tubeIv\_bridge\_ok}.
+The kernel check \texttt{tubeIv\_disjoint\_ok} confirms that all seven intervals are strictly disjoint (minimum gap $\approx 0.02048 > 0$ between Tubes~$5$ and~$6$) and that \texttt{(tubeIv 1).lo} $= -75948645 > -80000000$, i.e.\ Tubes~$1$--$6$ lie strictly above $-4/5$.
+Hence every off-diagonal pair $\{i,j\}$ acquires a unique color $c(i,j) \in \{0,\dots,6\}$ with $t_{ij} \in \texttt{tubeIv}(c(i,j))/10^8$.
+
+Using sound scale-$10^8$ interval implementations \texttt{i8Det3} and \texttt{i8Det4} of $\det G(a,b,c) \ge 0$ and $\det_4(g_{01},g_{02},g_{03},g_{12},g_{13},g_{23}) = 0$ (\texttt{StageB.detG\_nonneg\_of\_unit}, \texttt{StageB.det4\_eq\_zero\_of\_unit}), four quantified \texttt{decide +kernel} Boolean checkers (\texttt{pr\_pairs\_ok}, \texttt{uu\_tri\_ok}, \texttt{uul\_diag\_ok}, \texttt{u012w\_ok}) together with the three-sign lemma \texttt{twist\_ok}---five kernel-checked Gram determinant lemmas in total---completely classify the edge coloring with \emph{zero} backtracking search (\texttt{RigidityL45.l4\_combinatorial\_rigidity}, line~400):
+\begin{enumerate}[leftmargin=2.2em]
+  \item \emph{Antipodal poles and bipartition ($U \sqcup L$).} By \texttt{exists\_near\_antipodal}, some pair $(p_0, p_1)$ satisfies $t_{p_0 p_1} < -4/5$, so $c(p_0, p_1) = 0$. For every other vertex $v \notin \{p_0, p_1\}$, \texttt{pr\_pairs\_ok} checks that $\det_3(0, a, b) \ge 0$ holds \emph{only} for $(a,b) \in \{(3,6), (6,3)\}$. Thus the $8$ remaining vertices partition into $U := \{v : c(p_0, v) = 6\}$ and $L := \{v : c(p_1, v) = 6\}$.
+  \item \emph{Exact $4 + 4$ square decomposition.} For any three distinct vertices $u_1, u_2, u_3 \in U$, applying $\det_3 \ge 0$ and $\det_4 = 0$ to $\{p_0, u_1, u_2, u_3\}$ via \texttt{uu\_tri\_ok} forces $\{c(u_1,u_2), c(u_1,u_3), c(u_2,u_3)\}$ to be a permutation of $(2,4,4)$. In particular, no triangle in $U$ is monochromatic in color $2$ or color $4$, and every edge in $U$ has color $2$ or $4$. By the elementary Ramsey fact $R(3,3) = 6$---and even more sharply, because a vertex in $U$ cannot have two color-$2$ neighbors (their third edge would force a $(2,2,*)$ triangle)---color-$2$ edges form a matching in $U$, and any $5$ vertices would yield two disjoint color-$2$ pairs plus a fifth vertex creating a forbidden triangle; hence $|U| \le 4$. Symmetrically $|L| \le 4$, and since $|U| + |L| = 8$, we obtain $|U| = |L| = 4$. In each $4$-set, color-$2$ edges form a perfect matching and color-$4$ edges form a $4$-cycle, giving cyclic orderings $(u_0, u_1, u_2, u_3)$ of $U$ and $(l_0, l_1, l_2, l_3)$ of $L$.
+  \item \emph{Cross-ring colors and $D_{4d}$ twist.} For any $w \in L$ and any diagonal pair $(u_0, u_2)$ of $U$, applying $\det_3$ and $\det_4$ to $\{p_0, u_0, u_2, w\}$ (\texttt{uul\_diag\_ok}) restricts $(c(u_0,w), c(u_2,w))$ to $\{(1,5), (5,1), (1,6), (6,1)\}$, and then applying $\det_4$ to $\{u_0, u_1, u_2, w\}$ (\texttt{u012w\_ok}) rules out color $6$ and restricts $(c(u_0,w), c(u_1,w), c(u_2,w))$ to $\{(1,1,5), (1,5,5), (5,1,1), (5,5,1)\}$. Consequently, every $w \in L$ has two adjacent color-$5$ neighbors and two opposite color-$1$ neighbors on the $4$-cycle $U$.
+  Finally, \texttt{twist\_ok} certifies three strict $\det_4$ signs on $4$-tuples $\{u_a, u_b, l_c, l_d\}$:
+  \begin{itemize}[leftmargin=1.5em]
+    \item $\det_4(4, 5, 5, 5, 5, 4) > 0$ (no two adjacent $l_c, l_d \in L$ share the same color-$5$ pair in $U$);
+    \item $\det_4(4, 5, 1, 5, 1, 4) < 0$ (no two adjacent $l_c, l_d \in L$ have opposite color-$5$ pairs in $U$);
+    \item $\det_4(4, 5, 5, 5, 5, 2) < 0$ (no two diagonal $l_c, l_d \in L$ share the same color-$5$ pair in $U$).
+  \end{itemize}
+  Thus the map sending $l \in L$ to its adjacent color-$5$ edge in $U$ is a bijection from $L$ to the $4$ edges of $U$ preserving adjacency (up to reversal of the $L$-cycle). Reversing $L$ if needed produces an explicit permutation $\sigma \in S_{10}$ with $c(\sigma(i), \sigma(j)) = \texttt{nodeOf10}\;i\;j$ for all $i \ne j$.
+\end{enumerate}
+
+\subsection{Zero-SVD explicit Gram--Schmidt alignment into the \texorpdfstring{$1/500$}{1/500} ball}\label{subsec:l5}
+Set $w_i := x_{\sigma(i)}$ ($0 \le i < 10$), so every inner product $t_{ij} := \ip{w_i}{w_j}$ ($i \ne j$) lies in $\texttt{tubeIv}(\texttt{nodeOf10}\;i\;j)/10^8$.
+In particular, $w_8$ is the north pole and $w_4, w_5$ are two adjacent vertices of the lower square (aligned in $\GSD(z^*)$ with $(+\rho, 0, -z^*)$ and $(0, +\rho, -z^*)$).
+We construct an orthonormal frame $(e_1, e_2, e_3)$ directly from $(w_8, w_4, w_5)$:
+\begin{align*}
+  e_3 &:= w_8, &
+  u_1 &:= w_4 - t_{48} e_3, &
+  e_1 &:= \frac{u_1}{\norm{u_1}}, \\
+  \alpha &:= \ip{w_5}{e_1} = \frac{t_{45} - t_{48} t_{58}}{\norm{u_1}}, &
+  u_2 &:= w_5 - \alpha e_1 - t_{58} e_3, &
+  e_2 &:= \frac{u_2}{\norm{u_2}},
+\end{align*}
+with $\norm{u_1} = \sqrt{1 - t_{48}^2}$ and $\beta := \norm{u_2} = \sqrt{1 - t_{58}^2 - \alpha^2}$ (in Lean, $e_2$ is equivalently constructed as the uniquely oriented unit cross product $\pm(e_3 \times e_1)$ satisfying $\ip{w_5}{e_2} = \beta > 0$).
+Because $(e_1, e_2, e_3)$ is orthonormal, the map $g_1(v) := (\ip{v}{e_1}, \ip{v}{e_2}, \ip{v}{e_3})$ is an exact linear isometry $g_1 : \R^3 \simeq_{\mathrm{li}} \R^3$ (\texttt{RigidityL45.frameIso}, line~764), and the coordinates of $g_1(w_i)$ are explicit algebraic functions solely of the pairwise inner products $t_{ij}$:
+\[
+  c_3(i) = t_{i8}, \qquad
+  c_1(i) = \frac{t_{i4} - t_{48} t_{i8}}{\norm{u_1}}, \qquad
+  c_2(i) = \frac{t_{i5} - \alpha c_1(i) - t_{58} t_{i8}}{\beta}.
+\]
+For the north pole $i = 8$, $g_1(w_8) = (0,0,1) = \GSD(z^*)_8$ exactly; for the south pole $i = 9$, since $\norm{g_1(w_9)} = 1$ and $t_{89} \le -1 + 10^{-7}$, we have $\norm{g_1(w_9) - (0,0,-1)}^2 = 2 + 2 t_{89} \le 2 \times 10^{-7} = 20 / 10^8$.
+Evaluating $c_1(i), c_2(i), c_3(i)$ and the summed squared error $\sum_{i=0}^9 \norm{g_1(w_i) - \GSD(z^*)_i}^2$ in sound scale-$10^8$ interval arithmetic yields the definitional upper endpoint \texttt{l5\_frobSq.hi} $= 67$ ($67/10^8$), and \texttt{RigidityL45Data.l5\_gs\_ok} (line~300) certifies $\norm{u_1}, \beta > 0$ and \texttt{l5\_frobSq.hi} $\le 400$, which \texttt{RigidityL45.l5\_gram\_schmidt\_alignment} (line~819) exports as the $(1/500)$-ball bound
+\begin{equation}\label{eq:frob-ball}
+  \sum_{i=0}^9 \norm{g_1(x_{\sigma(i)}) - \GSD(z^*)_i}^2 \;\le\; \frac{67}{10^8} \;\le\; \frac{400}{10^8} \;=\; \left(\frac{1}{500}\right)^2.
+\end{equation}
+Thus $y_i := g_1(x_{\sigma(i)})$ lies inside the $1/500$ Frobenius ball with a $2.44\times$ radius margin ($\sqrt{67\times 10^{-8}} \approx 8.19 \times 10^{-4}$; the $50$-digit Stage~A bound is $7.18 \times 10^{-4}$).
+
+\section{Strict Local Minimality and Global Uniqueness}\label{sec:local}
+
+Let $P := \GSD(z^*)$ where $z^* \in [z^*_{\mathrm{lo}}, z^*_{\mathrm{hi}}]$ satisfies $\mathrm{critGap}(z^*) = 0$, and let $y \in \mathrm{SphereConfig}\;10$ satisfy~\eqref{eq:frob-ball}.
+We prove \texttt{LocalMinL6.local\_min\_ball} (line~1935):
+\begin{equation}\label{eq:local-min-goal}
+  E(P) \;\le\; E(y), \qquad \text{and } E(y) = E(P) \implies \exists\, g \in O(3),\;\forall i,\; y_i = g(P_i).
+\end{equation}
+
+\subsection{Compact \texorpdfstring{$O(3)$}{O(3)} rotational gauge fixing}\label{subsec:gauge}
+Maximizing the continuous functional $A \mapsto \sum_{i=0}^9 \ip{P_i}{A y_i}$ over the compact set $\{A \in \mathcal{L}(\R^3) : \forall v, \norm{Av} = \norm{v}\} \cong O(3)$ yields $g \in O(3)$ (\texttt{LocalMinL6.exists\_gauge}, line~762) such that $y'_i := g(y_i)$ and $d_i := y'_i - P_i$ satisfy
+\[
+  \sum_{i=0}^9 \norm{d_i}^2 \;\le\; \sum_{i=0}^9 \norm{y_i - P_i}^2 \;\le\; \left(\frac{1}{500}\right)^2,
+  \qquad \ip{P_i}{d_i} = -\frac{1}{2}\norm{d_i}^2,
+\]
+and first-order optimality along rational Cayley plane rotations gives exact rotational gauge orthogonality:
+\begin{equation}\label{eq:rot-gauge}
+  \sum_{i=0}^9 \bigl(P_{i,a} d_{i,b} - P_{i,b} d_{i,a}\bigr) \;=\; 0 \qquad \forall\, a,b \in \{0,1,2\}.
+\end{equation}
+
+\subsection{Exact criticality and algebraic Bregman--Young bound}\label{subsec:bregman}
+Let $\lambda_R(z^*)$ (on the $8$ ring vertices $0,\dots,7$) and $\lambda_P(z^*)$ (on the $2$ poles $8,9$) be the radial Lagrange multipliers
+\[
+  \lambda_R(z^*) := \frac{\sqrt{2}}{d_5^3} - \frac{\sqrt{2}}{d_1^3} - \frac{1}{d_2^3},
+  \qquad
+  \lambda_P(z^*) := \frac{4z^*}{d_6^3} - \frac{4z^*}{d_3^3} - \frac{1}{8}.
+\]
+Direct expansion using $\mathrm{critGap}(z^*) = 0$ verifies the exact equilibrium equations (\texttt{LocalMinL6.gsd\_critical}, line~495):
+\begin{equation}\label{eq:critical}
+  \sum_{j \ne i} \varphi(\ip{P_i}{P_j})^3 P_j \;=\; \lambda_{\mathrm{orb}(i)}(z^*)\,P_i \qquad \forall\, i \in \{0,\dots,9\}.
+\end{equation}
+For each pair $i < j$, decompose $\tau_{ij} := \ip{y'_i}{y'_j} - \ip{P_i}{P_j} = L_{ij} + q_{ij}$ where $L_{ij} := \ip{P_i}{d_j} + \ip{d_i}{P_j}$ and $q_{ij} := \ip{d_i}{d_j}$.
+Since $\norm{d_i} \le 1/500$, we have $|\tau_{ij}| \le 1/200$ and $\ip{P_i}{P_j} + 1/200 < 1/2$.
+Because $\varphi'(t) = \varphi(t)^3$ and $\varphi''(t) = 3\varphi(t)^5$ is increasing on $(-\infty, 1)$, the mean-value Bregman lemma (\texttt{LocalMinL6.breg\_ge\_quad}, line~629) yields
+\[
+  \varphi(t_0 + \tau) - \varphi(t_0) - \varphi(t_0)^3 \tau
+  \;\ge\; \frac{3}{2}\,\varphi(t_0 - \tau_{\max})^5\,\tau^2
+  \qquad (|\tau| \le \tau_{\max},\; t_0 + \tau_{\max} < 1).
+\]
+Setting $\tau_{\max} = 1/200$, $c_k(z^*) := \frac{3}{2}\varphi(\nu_k(z^*) - \frac{1}{200})^5$, and $a_k := \frac{99}{100} c_k(z^*)$, the rational envelope check \texttt{c5\_le\_bound\_ok} verifies $c_k(z^*) \le 11/10$ for all $k \in \{0,\dots,6\}$ (the tightest level is $k = 6$ with $c_6 \approx 1.02477$).
+Applying Young's inequality $(L + q)^2 \ge \frac{99}{100}L^2 - 100\,q^2$, the bound $q_{ij}^2 \le \frac{1}{2}(1/500)^2(\norm{d_i}^2 + \norm{d_j}^2)$, and $\sum_{i < j}(\norm{d_i}^2 + \norm{d_j}^2) = 9\sum_i \norm{d_i}^2$, then summing over all $45$ pairs using~\eqref{eq:critical} and $\ip{P_i}{d_i} = -\frac{1}{2}\norm{d_i}^2$ gives
+\begin{equation}\label{eq:E-ge-Qpen}
+  E(y') - E(P) \;\ge\; Q_{\mathrm{pen}}(z^*, d) - 10\sum_{i=0}^9 \ip{P_i}{d_i}^2 - \frac{110 \cdot 9}{2}\left(\frac{1}{500}\right)^2 \sum_{i=0}^9 \norm{d_i}^2,
+\end{equation}
+where the $30$-variable penalized quadratic form (\texttt{LocalMinL6.Q\_pen}, line~1036) is
+\begin{multline*}
+  Q_{\mathrm{pen}}(z, d) = -\frac{1}{2}\sum_{i=0}^9 \lambda_{\mathrm{orb}(i)}\norm{d_i}^2 + \sum_{i<j}\varphi(\nu_{ij})^3\ip{d_i}{d_j} + \sum_{i<j} a_{k(i,j)} L_{ij}^2 \\
+  + 10\sum_{i=0}^9 \ip{P_i}{d_i}^2 + 5\sum_{a<b}\Bigl(\sum_{i=0}^9 (P_{i,a}d_{i,b} - P_{i,b}d_{i,a})\Bigr)^2,
+\end{multline*}
+whose rotational penalty term vanishes identically by~\eqref{eq:rot-gauge}.
+
+\subsection{\texorpdfstring{$30\times 30$}{30x30} integer-Cholesky Hessian coercivity}\label{subsec:hessian}
+Writing $v \in \R^{30}$ for the flattened vector of $d$, so $Q_{\mathrm{pen}}(z, d) = v^\top H_{\mathrm{true}}(z) v$, the module \texttt{LocalMinL6Data.lean} stores a rational matrix $H_{\mathrm{rat}}$ and integer Cholesky factor $C_{30}$ (both at scale $S_8 = 10^8$) and verifies by \texttt{decide +kernel}:
+(i) \texttt{H\_iv\_ok}: scale-$10^8$ interval arithmetic on $[z^*_{\mathrm{lo}}, z^*_{\mathrm{hi}}]$ places every entry of $H_{\mathrm{true}}(z)$ within $200/10^8 = 2\times 10^{-6}$ of $H_{\mathrm{rat}}$;
+(ii) \texttt{H\_chol\_ok}: every entry of $10^{-16} C_{30} C_{30}^\top$ lies within $10^{10}/10^{16} = 10^{-6}$ of $H_{\mathrm{rat}} - \frac{1}{100} I$.
+Thus every entry of $\Delta_H := H_{\mathrm{true}}(z) - \frac{1}{100}I - 10^{-16}C_{30}C_{30}^\top$ satisfies $|(\Delta_H)_{pq}| \le 3\times 10^{-6}$.
+By Cauchy--Schwarz, $|v^\top \Delta_H v| \le 3\times 10^{-6}(\sum_{p=0}^{29}|v_p|)^2 \le 30 \cdot 3\times 10^{-6}\norm{v}^2 = \frac{9}{100000}\norm{v}^2$, and since $v^\top C_{30} C_{30}^\top v \ge 0$, we obtain (\texttt{LocalMinL6.hessian\_lower\_bound}, line~1727)
+\[
+  Q_{\mathrm{pen}}(z^*, d) \;\ge\; \left(\frac{1}{100} - \frac{9}{100000}\right)\sum_{i=0}^9 \norm{d_i}^2 \;=\; \frac{991}{100000}\sum_{i=0}^9 \norm{d_i}^2.
+\]
+Finally, since $10\sum_i \ip{P_i}{d_i}^2 = \frac{10}{4}\sum_i \norm{d_i}^4 \le \frac{10}{4}(1/500)^2\sum_i \norm{d_i}^2 = \frac{1}{100000}\sum_i \norm{d_i}^2$ and $\frac{110 \cdot 9}{2}(1/500)^2 = \frac{990}{500000}$, substitution into~\eqref{eq:E-ge-Qpen} yields
+\begin{align*}
+  E(y) - E(P) \;=\; E(y') - E(P)
+  &\;\ge\; \left(\frac{991}{100000} - \frac{1}{100000} - \frac{990}{500000}\right)\sum_{i=0}^9 \norm{d_i}^2 \\
+  &\;=\; \frac{3960}{500000}\sum_{i=0}^9 \norm{d_i}^2 \;\ge\; \frac{1}{200}\sum_{i=0}^9 \norm{d_i}^2.
+\end{align*}
+Therefore $E(P) \le E(y)$, and equality forces $d_i = 0$ for all $i$, so $y_i = g^{-1}(P_i)$.
+Unwinding $y_i = g_1(x_{\sigma(i)})$ gives $x_i = (g_1^{-1} \circ g^{-1})(P_{\sigma^{-1}(i)})$ with $g_1^{-1} \circ g^{-1} \in O(3)$ and $\sigma^{-1} \in S_{10}$, completing the proof of Theorem~\ref{thm:main}.
+
+\section{Kernel-Checked Formalization in Lean~4}\label{sec:lean}
+
+Neither SDPA-GMP nor any Python export script is part of the trusted computing base; they serve solely to generate exact integer certificate files that are checked from scratch inside the Lean~4 kernel.
+
+\subsection{Zero-remainder integer Cholesky, binary bit-tries, and \texorpdfstring{$19$}{19}-slice \texorpdfstring{$2\text{D}$}{2D}-Kronecker evaluation}\label{subsec:kron}
+Following~\cite{Li2026N9}, three design choices allow the degree-$18$ global certificate to be kernel-checked without \texttt{native\_decide}:
+\begin{enumerate}[leftmargin=2.2em]
+  \item \emph{Zero-remainder integer Cholesky.} All harmonic blocks $F_k$ and SOS blocks $B_r$ are stored directly as integer Cholesky factors $C C^\top$, so positive semidefiniteness is proved directly by \texttt{sq\_nonneg} with zero diagonal-dominance remainder; any rounding mismatch is absorbed into the sparse integer residual $\mathrm{res}_{\mathrm{slack}}$ and bounded by its $\ell^1$ norm.
+  \item \emph{Binary bit-trie evaluation, Mathlib-free data slices, and $19$-slice $2\text{D}$-Kronecker zero theorem.} Direct $3\text{D}$ Kronecker substitution on a degree-$18$, $191$-bit-$\ell^1$ polynomial identity would require $18 \times 19^2 \times 191 \approx 1.24 \times 10^6$-bit arithmetic. Instead, \texttt{PolyKronFast.eq\_zero\_of\_kev2\_slices} (line~468) certifies $f(u,v,t) \equiv 0$ by checking $f(2^{w(T)}, 2^{w(T)D_2}, T) = 0$ at $19$ distinct integer slices $T \in \{-9,\dots,9\}$ with $D_2 = 19$ and adaptive bit-widths $w(T) \in [191, 249]$ (variable bit-width $w(T)D_2 \le 4{,}731$ and maximum degree-$18$ monomial width $\le 85{,}158$ bits, a $14.6\times$ reduction), using binary bit-tries \texttt{Trie $\Z$} defined in the Mathlib-free core \texttt{PolyKronCore.lean} for $O(\log N)$ lookup in kernel reduction. Each slice lives in its own Mathlib-free module \texttt{CapCertSosSlice\{M9..9\}.lean} and runs independently under \texttt{decide +kernel}.
+  \item \emph{Residual chunking.} Splitting the $1{,}330$-term sparse residual \texttt{res\_slack\_int} into $14$ chunks avoids elaborator stack overflows while keeping \texttt{Solution.lean} free of any \texttt{set\_option}.
+\end{enumerate}
+
+\subsection{Module architecture and verification record}\label{subsec:modules}
+Table~\ref{tab:modules} lists all $35$ project modules in the dependency cone of \texttt{ThomsonN10/Solution.lean}. Because our $N = 10$ proof eliminates typed slabs, DFS search, and SVD/Procrustes libraries, the entire formalization is $12{,}088$ lines ($40.5\%$ shorter than the $20{,}327$-line $N = 9$ development~\cite{Li2026N9}) and uses $52$ \texttt{decide +kernel} sites.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Complete Lean~4 module inventory of the Thomson $N = 10$ formalization ($35$ files in \texttt{formal/lean/ThomsonN10/}, $1.69\,\mathrm{MB}$ total).}
+  \label{tab:modules}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.10}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.5cm}rr>{\raggedright\arraybackslash}p{6.7cm}@{}}
+    \toprule
+    Module & Lines & \shortstack[r]{\texttt{decide}\\\texttt{+kernel}} & Role / main theorem \\
+    \midrule
+    \texttt{StageB/ThreePoint} & $1{,}386$ & $0$ & $Q_k$, $\det G \ge 0$, $\det_4 = 0$, \texttt{cap\_assembly\_10} \\
+    \texttt{StageB/PolyKronCore} & $299$ & $0$ & Mathlib-free \texttt{Int}/\texttt{Nat} engine: \texttt{BPiece}, \texttt{Poly3}, \texttt{Trie}, \texttt{kev2T} \\
+    \texttt{StageB/PolyKron} & $1{,}432$ & $0$ & \texttt{HasPolyRep3}, \texttt{eq\_zero\_of\_kev3\_zero}, \texttt{BPiece.nonneg}, Lemma~\ref{lem:3pt-pos} \\
+    \texttt{StageB/PolyKronFast} & $581$ & $0$ & \texttt{Trie} soundness, \texttt{eq\_zero\_of\_kev2\_slices} \\
+    \texttt{StageB/AntiForcingData} & $415$ & $7$ & untyped $S_3$ $M=K=6$ certificate on $[-4/5, 1]$ \\
+    \texttt{StageB/AntiForcingCert} & $481$ & $0$ & \texttt{exists\_near\_antipodal} \\
+    \texttt{StageB/CapCertHarmData} & $211$ & $2$ & global $M=K=10$ harmonic blocks, $H_{\mathrm{int}}$, $1\text{D}$ minorant \\
+    \texttt{StageB/CapCertBernData} & $84$ & $9$ & $7$-piece Bernstein certificates \texttt{bp0}--\texttt{bp6} \\
+    \texttt{StageB/CapCertSosData} & $1{,}446$ & $6$ & $S_3$-isotypic SOS blocks, $14$-chunk residual, \texttt{eps\_gap\_ok} \\
+    \mbox{\texttt{StageB/CapCertSosSlice*}\,(19)} & $19\times 12$ & $19$ & $2\text{D}$-Kronecker slice checks, $T \in \{-9,\dots,9\}$ \\
+    \texttt{StageB/CapCert} & $912$ & $0$ & \texttt{cap\_tube\_forcing} \\
+    \texttt{StageB/RigidityL45Data} & $305$ & $7$ & scale-$10^8$ $\det_3/\det_4$ Boolean checkers \& Gram--Schmidt ball check \\
+    \texttt{StageB/RigidityL45} & $1{,}059$ & $0$ & \texttt{l4\_combinatorial\_rigidity}, \texttt{l5\_gram\_schmidt\_alignment} \\
+    \texttt{StageB/LocalMinL6Data} & $348$ & $2$ & $z^*$ interval, $22$-digit envelopes, $H_{\mathrm{rat}}$, $C_{30}$ \\
+    \texttt{StageB/LocalMinL6} & $2{,}161$ & $0$ & \texttt{exists\_z\_star}, \texttt{exists\_gauge}, \texttt{hessian\_lower\_bound}, \texttt{local\_min\_ball} \\
+    \midrule
+    \texttt{M0M1} & $275$ & $0$ & \texttt{m0\_lower\_bound} ($45/2$), \texttt{m1\_lower\_bound} ($517/16$, via deg-$3$ Legendre) \\
+    \texttt{Solution} & $465$ & $0$ & four challenge theorems + \texttt{thomson\_ten\_main} \\
+    \midrule
+    \textbf{Total} ($35$ modules) & $\mathbf{12{,}088}$ & $\mathbf{52}$ & zero \texttt{sorry}, zero \texttt{native\_decide} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Running \texttt{bash formal/lean/scripts/check.sh} executes seven automated gates (steps~0--6, exiting non-zero on any failure), with an optional \texttt{--replay} flag adding step~7:
+\begin{enumerate}[leftmargin=2.2em,itemsep=1pt,topsep=3pt]
+  \item \emph{Repo hygiene \& file-identity pin (steps~0--1):} rejects tracked bytecode caches, fails closed if \texttt{SHA256SUMS.txt} is missing, verifies SHA-256 digests of all $47$ other tracked files in \texttt{formal/lean/} (including the frozen \texttt{ComparatorChallenges/ThomsonN10.lean}), and rejects any tracked-but-unpinned file or untracked \texttt{.lean} file in \texttt{formal/lean/}.
+  \item \emph{Full-cone static soundness scan (step~2):} using a string- and French-quote-aware Lean comment stripper, scans \texttt{ThomsonN10/Solution.lean} (zero \texttt{set\_option} allowed), \texttt{ThomsonN10.lean}, all $35$ modules in \texttt{ThomsonN10/}, and \texttt{lakefile.toml} for forbidden tokens, allowing only exact \texttt{maxHeartbeats} and \texttt{maxRecDepth} options outside \texttt{Solution.lean}.
+  \item \emph{Toolchain, cache \& build (steps~3--4):} verifies pinned \texttt{leanprover/lean4:v4.34.1} and Mathlib \texttt{d13f23b7}, builds \texttt{ThomsonN10} and \texttt{ComparatorChallenges} ($8{,}962$ Lake jobs), and enforces exactly $4$ expected \texttt{sorry} warnings in \texttt{ComparatorChallenges/ThomsonN10.lean} and $0$ in \texttt{ThomsonN10/}.
+  \item \emph{Strict axiom whitelist (step~5):} runs \texttt{scripts/CheckAxioms.lean} and asserts exact $7$-declaration coverage (all four challenge theorems, \texttt{thomson\_ten\_main}, \texttt{gyroSqDip\_injective}, and \texttt{gyroSqDip\_mem}) with every axiom inside \texttt{\{propext, Classical.choice, Quot.sound\}}.
+  \item \emph{Statement fidelity \& cone scan (step~6):} \texttt{scripts/\allowbreak compare\_statements.py} (\texttt{SKIP = set()}) compares all $32$ declarations ($5$ definitions with values) of \texttt{ComparatorChallenges/\allowbreak ThomsonN10.lean} against \texttt{ThomsonN10/\allowbreak Solution.lean} under both \texttt{pp.all} + \texttt{pp.universes} (SHA-256 \texttt{d24ec63b...abc0c}) and an injective structural serializer of raw kernel \texttt{Expr}/\allowbreak\texttt{ConstantInfo} (\texttt{levelParams}, \texttt{hints}, \texttt{safety}; SHA-256 \texttt{c8a3af13...0c8ae}), while scanning all $2{,}339$ constants across every \texttt{ThomsonN10.*} module for \texttt{axiom}/\allowbreak\texttt{opaque}/\allowbreak\texttt{quot} or non-compiler \texttt{unsafe}/\allowbreak\texttt{partial} declarations (zero hits).
+\end{enumerate}
+In addition, \texttt{bash formal/lean/scripts/negative-control.sh} executes four automated negative controls: (a) flipping the inequality in \texttt{thomson\_ten} on a scratch challenge file and verifying \texttt{compare\_statements.py} rejects \texttt{Solution.tsv} naming only \texttt{ThomsonN10.thomson\_ten}; (a2) mutating \texttt{def SphereConfig} to \texttt{abbrev SphereConfig} (leaving \texttt{pp.all} text identical) and verifying raw kernel \texttt{ConstantInfo} catches the \texttt{ReducibilityHints} mismatch; (b) asserting a false certificate boolean via \texttt{decide +kernel} and verifying kernel rejection; and (c) testing $21$ scanner-bypass probes (string/raw-string/French-quote comment blinding, interpolated-string \texttt{sorry}/\texttt{native\_decide}, option prefix/quote/\texttt{linter.all} bypasses, \texttt{in axiom}, multiline \texttt{open Lean}, \texttt{import all Lean}, direct \texttt{Lean.Meta}, spaced/nested-bracket \texttt{extern}) against Gate~2. Running \texttt{bash formal/lean/scripts/check.sh --replay} further replays $2{,}303$ constants via \texttt{Lean.Kernel.Environment.replay}---every non-slice module in the dependency cone of \texttt{ThomsonN10.Solution} ($906$ Mathlib-free core/data constants from \texttt{Init} and $1{,}395$ proof/data/solution constants) plus the widest-bitwidth slice \texttt{CapCertSosSliceM9.kron\_t\_m9} ($T = -9$, $w = 249$ bits, $2$ constants; all $19$ slices having been kernel-checked directly during \texttt{lake build}, with \texttt{--replay-all} available to replay all $19$ slices).
+
+\section{Independent Stage~A Verification and Discussion}\label{sec:discussion}
+
+\subsection{Independent \texorpdfstring{$50$}{50}-digit Stage~A certificate chain}\label{subsec:stage-a}
+Prior to formalization, we independently verified the complete proof in exact Python \texttt{Fraction} arithmetic and $50$-digit outward-rounded \texttt{mpmath.iv} interval arithmetic (\texttt{numerics/bounds/stage\_a\_closure.py}, $80.5\,\mathrm{s}$ wall time, \texttt{closed = true}):
+\begin{itemize}[leftmargin=2em]
+  \item $50$-digit interval isolation of $z^*$ on~\eqref{eq:zstar-interval} and $E(\GSD(z^*)) \le \Egsdhi$ (certified interval margin $\ge 3.13 \times 10^{-17}$);
+  \item out-of-process exact rational $LDL^\top$ verification of all $20$ blocks of \texttt{n10-symcap-m4o5\_M6K6.json} ($0.22\,\mathrm{s}$, bound $32.7266053930$, margin $+9.65 \times 10^{-3}$) and all $24$ blocks of \texttt{n10-symcap-m1\_M10K10.json} ($79.7\,\mathrm{s}$, bound $32.7169494601$, gap $8.59 \times 10^{-19}$, zero identity error);
+  \item $50$-digit interval Bernstein $1\text{D}$ coercivity covering all $7$ pieces in $7$ boxes (zero subdivisions, minimum gap $\ge 9.21 \times 10^{-15}$, $\ge 99.5\times$ safety margin over $\le 9.27 \times 10^{-17}$);
+  \item $50$-digit interval $\det_3/\det_4$ rigidity (zero DFS), explicit Gram--Schmidt alignment ($\Frob{Y - P} \le 7.18 \times 10^{-4} \le 0.002$), and $30\times 30$ Bregman--Young Hessian coercivity ($\mu_{\mathrm{net}} \ge 0.01977 > 0$);
+  \item $8/8$ automated tamper negative controls (tampered SDP bound, inflated L3 gap, inflated L4 tube radius, exceeded L6 ball radius, tampered PSD diagonal, tampered $a_0 < -1$, global off-diagonal PSD indefiniteness, and L6 upper-pole / $\tau_{\max}$ / non-positive radius checks).
+\end{itemize}
+This Stage~A chain serves as independent corroboration only; the Lean~4 formalization does not depend on it.
+
+\subsection{Outlook}\label{subsec:outlook}
+With $N = 7$~\cite{ValsN72026}, $N = 8$~\cite{KLT2026,TZ2026}, $N = 9$~\cite{Li2026N9}, and now $N = 10$ formally proved in Lean~4, the smallest open case of the Thomson problem is $N = 11$, whose conjectured minimizer is a low-symmetry $C_{2v}$ configuration with five vertex orbits ($1+2+2+2+4$) and no closed one-parameter family.
+Our $N = 10$ proof demonstrates a surprising structural lesson: when the azimuthal harmonic truncation is uncapped ($K = M$), pure-rational $S_3$-isotypic untyped three-point SDP certificates remain sharp down to $10^{-18}$ even in the presence of antipodal poles and two-orbit geometry, while elementary Gram determinant rigidity and explicit frame alignment can completely replace combinatorial tree search and formal matrix SVD.
+
+\subsection*{Limitations of the verification}
+All formal checks above run on the reference Lean~\texttt{v4.34.1} kernel (including \texttt{Lean.Kernel.Environment.replay}), with \texttt{compare\_statements.py} verifying verbatim statement fidelity. Running an independent external kernel (such as \texttt{lean4export} with \texttt{nanoda}) is a natural further hardening step for long-term archival.
+
+\subsection*{Use of AI tools}
+Large language model--based coding and theorem-proving agents were used under the author's direction to assist with exploring and implementing the semidefinite programming reductions, generating exact integer/rational certificates, writing and debugging the Lean~4 formalization, preparing figures and exposition, and performing automated verification audits of the codebase and manuscript. The author directed the proof campaign, reviewed the repository and text, and takes full responsibility for the content. No mathematical claim relies on trusting any AI output: every theorem, certificate identity, and geometric estimate is mechanically checked from scratch inside the Lean~4 kernel as documented in Section~\ref{sec:lean}.
+
+\subsection*{Code and data availability}
+The complete Lean~4 formalization, exact integer/rational certificates, Python certificate generators, independent Stage~A verifier, and one-command verification scripts are publicly available at \url{https://github.com/Refrain-Xe/Thomson-N-10-Formalization-And-Verification} (Lean~\texttt{v4.34.1}, Mathlib~\texttt{d13f23b7}).
+
+\begin{thebibliography}{17}
+
+\bibitem{Andreev1996}
+N.~N. Andreev,
+\emph{An extremal property of the icosahedron},
+East J. Approx. \textbf{2} (1996), no.~4, 459--462.
+
+\bibitem{BachocVallentin2008}
+C.~Bachoc and F.~Vallentin,
+\emph{New upper bounds for kissing numbers from semidefinite programming},
+J. Amer. Math. Soc. \textbf{21} (2008), no.~3, 909--924.
+
+\bibitem{CohnKumar2007}
+H.~Cohn and A.~Kumar,
+\emph{Universally optimal distribution of points on spheres},
+J. Amer. Math. Soc. \textbf{20} (2007), no.~1, 99--148.
+
+\bibitem{CohnWoo2012}
+H.~Cohn and J.~Woo,
+\emph{Three-point bounds for energy minimization},
+J. Amer. Math. Soc. \textbf{25} (2012), no.~4, 929--958,
+\href{https://arxiv.org/abs/1103.0485}{arXiv:1103.0485}.
+
+\bibitem{deMouraUllrich2021}
+L.~de~Moura and S.~Ullrich,
+\emph{The Lean~4 theorem prover and programming language},
+in Automated Deduction---CADE~28, Lecture Notes in Comput. Sci. \textbf{12699},
+Springer, 2021, pp.~625--635.
+
+\bibitem{ErberHockney1991}
+T.~Erber and G.~M. Hockney,
+\emph{Equilibrium configurations of $N$ equal charges on a sphere},
+J. Phys. A \textbf{24} (1991), no.~23, L1369--L1377.
+
+\bibitem{KolushovYudin1997}
+A.~V. Kolushov and V.~A. Yudin,
+\emph{Extremal dispositions of points on the sphere},
+Anal. Math. \textbf{23} (1997), no.~1, 25--34.
+
+\bibitem{KLT2026}
+L.~Kryvonos, L.~Liehr, and M.~A. Taylor,
+\emph{Energy minimization for eight points on the sphere},
+\href{https://arxiv.org/abs/2609.22077}{arXiv:2609.22077} (2026).
+
+\bibitem{Li2026N9}
+Y.~Li,
+\emph{The tricapped trigonal prism is the unique minimizer of the Coulomb energy of nine points on the sphere},
+Zenodo preprint (2026),
+\href{https://doi.org/10.5281/zenodo.24453172}{doi:10.5281/zenodo.24453172},
+\url{https://github.com/Refrain-Xe/Thomson-N-9-Formalization-And-Verification}.
+
+\bibitem{Mathlib2020}
+The mathlib Community,
+\emph{The Lean mathematical library},
+in Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP~2020),
+ACM, 2020, pp.~367--381.
+
+\bibitem{Schwartz2013}
+R.~E. Schwartz,
+\emph{The five-electron case of Thomson's problem},
+Exp. Math. \textbf{22} (2013), no.~2, 157--186.
+
+\bibitem{Schwartz2023}
+R.~E. Schwartz,
+\emph{Divide and conquer: A distributed approach to five point energy minimization},
+\href{https://arxiv.org/abs/2301.05090}{arXiv:2301.05090} (2023).
+
+\bibitem{Thomson1904}
+J.~J. Thomson,
+\emph{On the structure of the atom: An investigation of the stability and periods of oscillation of a number of corpuscles arranged at equal intervals around the circumference of a circle; with application of the results to the theory of atomic structure},
+Philos. Mag. (6) \textbf{7} (1904), no.~39, 237--265.
+
+\bibitem{TZ2026}
+J.~Tooby-Smith and A.~Zughaid,
+\emph{Thomson-N-8-Warrant},
+Lean~4 formalization, \url{https://github.com/jstoobysmith/Thomson-N-8-Warrant} (2026).
+
+\bibitem{ValsN72026}
+Vals~AI,
+\emph{The pentagonal bipyramid is the unique minimiser of the Coulomb energy of seven points on the sphere: A three-point semidefinite proof with exact certificates, formalised in Lean~4},
+Lean~4 proof package, \url{https://github.com/huwngtran/thomson-n7-lean} (2026).
+
+\bibitem{WalesUlker2006}
+D.~J. Wales and S.~Ulker,
+\emph{Structure and dynamics of spherical crystals characterized for the Thomson problem},
+Phys. Rev. B \textbf{74} (2006), no.~21, 212101.
+
+\bibitem{Yudin1992}
+V.~A. Yudin,
+\emph{Minimum potential energy of a point system of charges},
+Discrete Math. Appl. \textbf{3} (1993), no.~1, 75--81
+(Russian original: Diskret. Mat. \textbf{4} (1992), no.~2, 115--121).
+
+\end{thebibliography}
+
+\end{document}
