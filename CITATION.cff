@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "The Gyroelongated Square Bipyramid Is the Unique Minimizer of the Coulomb Energy of Ten Points on the Sphere"
+authors:
+  - family-names: "Li"
+    given-names: "Yang"
+date-released: 2026-11-24
+doi: 10.5281/zenodo.24485598
+url: "https://doi.org/10.5281/zenodo.24485598"
+preferred-citation:
+  type: article
+  title: "The Gyroelongated Square Bipyramid Is the Unique Minimizer of the Coulomb Energy of Ten Points on the Sphere"
+  authors:
+    - family-names: "Li"
+    given-names: "Yang"
+  year: 2026
+  doi: 10.5281/zenodo.24485598
+  url: "https://doi.org/10.5281/zenodo.24485598"
